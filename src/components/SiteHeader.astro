@@ -1,6 +1,7 @@
 ---
 import Sig from './elements/Sig.astro'
 import PixelMenu from './elements/PixelMenu.astro'
+import MiniPlayer from './cd-player/MiniPlayer.astro'
 import ThemeIcon from './elements/ThemeIcon.astro'
 
 const path = Astro.url.pathname
@@ -70,6 +71,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   <nav popover id="site-nav" aria-label="Mobile navigation">
     <button type="button" popovertarget="site-nav" popovertargetaction="hide" class="menu-close" aria-label="Close menu"><PixelMenu open /></button>
     <div class="drawer-panel">
+    <MiniPlayer />
     <ul>
       <li>
         <a href="/" class:list={{ current: path === '/' }} aria-current={path === '/' ? 'page' : undefined}>
@@ -229,7 +231,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       min-width: 0;
       align-items: center;
       gap: 0.25rem;
-      margin-block: 1rem 2.5rem;
+      margin-block: 1rem var(--nav-player-clearance, 2.5rem);
       padding: 0.5rem;
       border: 1px solid var(--ink-700);
       border-radius: 0;
@@ -325,6 +327,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     button.menu-toggle {
       display: none;
     }
+  }
+
+  @media (48rem <= width < 78rem) {
+    header:has([data-mini-player]:not([hidden])) { --nav-player-clearance: 5rem; }
   }
 
   .group-toggle,

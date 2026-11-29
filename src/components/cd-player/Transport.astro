@@ -1,0 +1,23 @@
+---
+const controls = [
+  ['previous', 'Previous track', 'M1 2h2v10H1zm10 0v10H9v-2H6V8H4V6h2V4h3V2z'],
+  ['play', 'Play', 'M2 1h2v2h3v2h3v1h2v2h-2v1H7v2H4v2H2z'],
+  ['pause', 'Pause', 'M2 2h4v10H2zm6 0h4v10H8z'],
+  ['stop', 'Stop', 'M2 2h10v10H2z'],
+  ['next', 'Next track', 'M11 2h2v10h-2zM3 2h2v2h3v2h2v2H8v2H5v2H3z'],
+];
+---
+<div class="keys">{controls.map(([action,label,d]) => (
+  <button type="button" data-action={action} aria-label={label} title={label}>
+    <svg viewBox="0 0 14 14" aria-hidden="true" shape-rendering="crispEdges"><path d={d}/></svg>
+  </button>
+))}</div>
+<style>
+  .keys { display:flex; gap:3px; }
+  button { flex:1; min-width:0; min-height:var(--transport-height,30px); color:#f0eddf; background:#343539; border:2px solid; border-color:#888892 #17171c #141419 #65656b; box-shadow:0 2px #111; padding:3px; }
+  svg { vertical-align:middle; width:12px; fill:currentColor; }
+  button:enabled:hover {filter:brightness(1.2)}
+  button:disabled {color:#afabb0}
+  button:active {border-style:inset; transform:translateY(1px)}
+  button:focus-visible {outline:2px solid #ffdc91;outline-offset:2px;position:relative;z-index:1}
+</style>

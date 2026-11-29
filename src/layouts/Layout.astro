@@ -81,6 +81,9 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
       <slot />
     </main>
     <SiteFooter />
+    <div id="cd-playback" hidden transition:persist="cd-playback" transition:animate="none">
+      <audio preload="none"></audio>
+    </div>
   </body>
 </html>
 
@@ -91,7 +94,7 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
 
   @media (width >= 48rem) {
     :global(body:has(main.collection-page) .site-header) {
-      margin-block-end: 0;
+      margin-block-end: var(--nav-player-clearance, 0);
     }
 
     main.header-aligned {

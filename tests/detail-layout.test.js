@@ -212,17 +212,36 @@ test('the homepage CD plays independently of the latest blog card', async () => 
   try {
     await page.goto(`${origin}/`);
     const deck = page.locator('.cd-player');
+    const mini = page.locator('[data-mini-player]');
+    const card = page.locator('.latest-post-card');
+    const href = await card.getAttribute('href');
+    assert.match(href, /^\/blog\/(?!music-journal-).+\/$/);
+    assert.ok(await mini.isHidden());
+    await card.click();
+    await page.waitForURL(`${origin}${href}`);
+    assert.ok(await mini.isHidden());
+    await page.goBack();
+    await page.waitForURL(`${origin}/`);
+
+    const audio = page.locator('#cd-playback audio');
+    const originalAudio = await audio.elementHandle();
+    const first = deck.locator('[data-fallback] a').first();
+    const firstSrc = await first.getAttribute('href');
     const second = deck.locator('[data-fallback] a').nth(1);
+    const secondTitle = await second.textContent();
     const selected = await second.getAttribute('href');
     await deck.getByRole('button', { name: 'Next track' }).press('Space');
     assert.equal(await deck.getByRole('status').textContent(), await second.textContent());
     const play = deck.getByRole('button', { name: 'Play', exact: true });
     const playIcon = await play.locator('path').getAttribute('d');
     await play.press('Space');
-    await page.waitForFunction(src => [...document.querySelectorAll('.cd-player audio')]
-      .some(audio => audio.currentTime > 0 && new URL(audio.currentSrc).pathname === src), selected);
+    const waitForTrack = src => page.waitForFunction(path => {
+      const audio = document.querySelector('#cd-playback audio');
+      return !audio.paused && audio.currentTime > 0 && new URL(audio.currentSrc).pathname === path;
+    }, src);
+    await waitForTrack(selected);
+    assert.ok(await mini.isHidden());
     assert.equal(await play.locator('path').getAttribute('d'), playIcon);
-    const audio = deck.locator('audio').first();
     await play.press('Space');
     assert.equal(await audio.evaluate(el => el.paused), false);
     await deck.getByRole('button', { name: 'Pause', exact: true }).press('Space');
@@ -231,12 +250,92 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     assert.equal(await audio.evaluate(el => el.paused), false);
     assert.equal(page.url(), `${origin}/`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    const card = page.locator('.latest-post-card');
-    const href = await card.getAttribute('href');
-    assert.match(href, /^\/blog\/(?!music-journal-).+\/$/);
     await card.click();
     await page.waitForURL(`${origin}${href}`);
     assert.equal(await page.locator('.post-body music-deck').count(), 0);
+    const drawer = page.getByRole('navigation', { name: 'Mobile navigation' });
+    const openDrawer = async () => {
+      await page.getByRole('button', { name: 'Open menu' }).click();
+      await drawer.locator('[data-mini-player]').waitFor({ state: 'visible' });
+      assert.equal(await mini.count(), 1);
+    };
+    assert.ok(await mini.isHidden());
+    await openDrawer();
+    assert.ok(await audio.evaluate((el, original) => el === original, originalAudio));
+    await waitForTrack(selected);
+    const key = name => mini.getByRole('button', { name, exact: true });
+    for (const name of ['Previous track', 'Play', 'Pause', 'Stop', 'Next track']) {
+      assert.ok(await key(name).isVisible(), `${name} should be visible`);
+      assert.ok(await key(name).evaluate(el => el instanceof HTMLButtonElement), `${name} should be a native button`);
+    }
+    await key('Previous track').click();
+    await waitForTrack(firstSrc);
+    await key('Stop').click();
+    assert.deepEqual(await audio.evaluate(el => [el.paused, el.currentTime]), [true, 0]);
+    await key('Play').click();
+    await waitForTrack(firstSrc);
+    await key('Next track').click();
+    await waitForTrack(selected);
+    await drawer.getByRole('button', { name: 'Close menu' }).click();
+    await mini.waitFor({ state: 'hidden' });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mini.waitFor({ state: 'visible' });
+    assert.equal(await mini.count(), 1);
+    await waitForTrack(selected);
+    const headerBox = await page.locator('.site-header').boundingBox();
+    const miniBox = await mini.boundingBox();
+    // The player must not move the existing header out of its article column.
+    const withoutPlayer = await mini.evaluate(el => {
+      el.hidden = true;
+      const rect = el.closest('header').getBoundingClientRect();
+      el.hidden = false;
+      return { x: rect.x, width: rect.width };
+    });
+    assert.deepEqual(withoutPlayer, { x: headerBox.x, width: headerBox.width });
+    const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    assert.ok(miniBox.x >= 0 && miniBox.x + miniBox.width <= pageWidth, 'mini fits in viewport');
+    const gap = Math.max(miniBox.x - (headerBox.x + headerBox.width), headerBox.x - (miniBox.x + miniBox.width));
+    assert.ok(gap >= 0 && gap <= 32, `mini should sit beside the header without overlap (gap: ${gap}px)`);
+    assert.ok(Math.abs(miniBox.y - headerBox.y) <= 8, 'mini aligns with header top');
+    assert.ok(Math.abs(miniBox.height - headerBox.height) <= 12, 'mini is about header height');
+
+    const meter = mini.getByRole('img', { name: /stereo playback peak meter/i });
+    const meterBox = await meter.boundingBox();
+    assert.ok(meterBox && meterBox.height > 0, 'stereo meter is visible');
+    for (const button of await mini.getByRole('button').all()) {
+      assert.ok(meterBox.y + meterBox.height <= (await button.boundingBox()).y + 1, 'meter sits above controls');
+    }
+    const waitForLevels = playing => page.waitForFunction(playing => {
+      const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank]');
+      return banks.length === 2 && [...banks].every(bank => {
+        const match = getComputedStyle(bank).clipPath.match(/^inset\(0px ([\d.]+)%/);
+        return match && (playing ? Number(match[1]) < 100 : Number(match[1]) === 100);
+      });
+    }, playing);
+    await waitForLevels(true);
+    await key('Pause').click();
+    await waitForLevels(false);
+    await key('Play').click();
+    await waitForTrack(selected);
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    await mini.waitFor({ state: 'hidden' });
+    await openDrawer();
+    await waitForTrack(selected);
+    await key('Pause').click();
+    const position = await audio.evaluate(el => el.currentTime);
+    assert.ok(position > 0 && await audio.evaluate(el => el.paused));
+
+    await page.goBack();
+    await page.waitForURL(`${origin}/`);
+    await play.waitFor({ state: 'visible' });
+    assert.ok(await mini.isHidden());
+    assert.ok(await audio.evaluate((el, original) => el === original, originalAudio));
+    assert.deepEqual(await audio.evaluate(el => [new URL(el.currentSrc).pathname, el.paused, el.currentTime]),
+      [selected, true, position]);
+    assert.equal(await deck.getByRole('status').textContent(), secondTitle);
+    assert.equal(await deck.locator('[data-mode]').textContent(), 'PAUSE');
   } finally {
     await page.close();
   }

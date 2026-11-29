@@ -1,4 +1,5 @@
-export function stereoMeter(audio: HTMLAudioElement, banks: SVGGElement[]) {
+export function stereoMeter(audio: HTMLAudioElement) {
+  let banks: SVGGElement[] = [];
   let context: AudioContext | undefined;
   let channels: AnalyserNode[] = [];
   let timer: number | undefined;
@@ -14,7 +15,7 @@ export function stereoMeter(audio: HTMLAudioElement, banks: SVGGElement[]) {
   }
   function sample() {
     window.clearTimeout(timer);
-    if (audio.paused || !channels.length) return;
+    if (audio.paused || banks.length !== 2 || !channels.length) return;
     channels.forEach((channel, i) => {
       channel.getFloatTimeDomainData(samples);
       let peak = 0;
@@ -29,15 +30,21 @@ export function stereoMeter(audio: HTMLAudioElement, banks: SVGGElement[]) {
   silent.forEach(event => audio.addEventListener(event, reset));
 
   return {
+    setBanks(next: SVGGElement[]) {
+      reset();
+      banks = next;
+      if (audio.paused) reset();
+      else sample();
+    },
     activate() {
-      if (!window.AudioContext || banks.length !== 2) return;
+      if (!window.AudioContext) return;
       if (!context) {
         context = new AudioContext();
         const source = context.createMediaElementSource(audio);
         source.connect(context.destination); // Keep the stereo mix untouched.
         const splitter = context.createChannelSplitter(2);
         source.connect(splitter);
-        channels = banks.map((_, i) => {
+        channels = [0, 1].map(i => {
           const analyser = context!.createAnalyser();
           analyser.fftSize = samples.length;
           splitter.connect(analyser, i);
@@ -45,12 +52,6 @@ export function stereoMeter(audio: HTMLAudioElement, banks: SVGGElement[]) {
         });
       }
       if (context.state !== 'running') void context.resume();
-    },
-    dispose() {
-      reset();
-      audio.removeEventListener('playing', sample);
-      silent.forEach(event => audio.removeEventListener(event, reset));
-      void context?.close();
     },
   };
 }
