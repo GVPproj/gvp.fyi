@@ -177,6 +177,20 @@ body::before {
   background-position: calc(50% + var(--grid-cell) / 2) 0;
 }
 
+.site-header,
+.site-footer {
+  background-color: var(--colour-fill);
+}
+
+@supports ((backdrop-filter: blur(6px)) or (-webkit-backdrop-filter: blur(6px))) {
+  .site-header,
+  .site-footer {
+    background-color: color-mix(in srgb, var(--colour-fill) 80%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
+
 .site-header { grid-area: 1 / 1; }
 main { grid-area: 2 / 1; }
 .site-footer { grid-area: 3 / 1; }
