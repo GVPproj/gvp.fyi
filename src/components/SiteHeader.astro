@@ -150,7 +150,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     top: 0;
     z-index: 10;
     align-items: center;
-    padding-inline: .25rem;
+    --nav-target-height: 2.125rem;
+    padding: .125rem .5rem;
     border-bottom: 1px solid var(--ink-700);
     background: var(--colour-fill);
   }
@@ -174,7 +175,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     display: grid;
     place-items: center;
     width: 2.75rem;
-    height: 2rem;
+    min-height: var(--nav-target-height);
     padding: 0;
     border: 0;
     background: transparent;
@@ -192,7 +193,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   @media (pointer: coarse) {
-    .theme-toggle { height: 2.75rem; }
+    header { --nav-target-height: 2.75rem; }
   }
 
   @media (28rem <= width < 30rem) {
@@ -217,6 +218,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     display: flex;
     align-items: center;
     width: clamp(5rem, 12vw, 8rem);
+    min-height: var(--nav-target-height);
+    padding-inline: .1875rem;
     color: var(--colour-text-base);
   }
 
@@ -274,12 +277,14 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   .desktop > ul > li > :is(a, .group-toggle, .disabled) {
-    padding: 0 .3125rem;
+    min-height: var(--nav-target-height);
+    padding-inline: .4375rem;
   }
 
   .desktop > ul {
     display: flex;
     align-items: center;
+    gap: .125rem;
     white-space: nowrap;
     font-family: var(--font-sans);
     font-size: 1.0625rem;
@@ -291,6 +296,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     .desktop {
       display: block;
       flex-shrink: 0;
+      margin-inline-start: .375rem;
     }
 
     button.menu-toggle {
