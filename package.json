@@ -13,7 +13,10 @@
     "build": "pnpm check && astro build",
     "preview": "astro preview",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "check": "astro check"
+    "test:a11y": "node --test scripts/test-a11y.mjs",
+    "lighthouse": "lhci autorun",
+    "check": "astro check",
+    "prepare": "husky"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.0",
@@ -24,8 +27,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@lhci/cli": "^0.16.1",
+    "axe-core": "^4.14.1",
     "fast-xml-validator": "^1.4.2",
     "fontkit": "^2.0.4",
+    "husky": "^9.1.7",
     "playwright-core": "^1.63.0",
     "sharp": "^0.35.5",
     "typescript": "^6.0.3"

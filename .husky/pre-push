@@ -1,0 +1,1 @@
+pnpm build && pnpm test:a11y

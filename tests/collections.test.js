@@ -77,11 +77,13 @@ test('homepage previews the latest blog summary even when a journal entry is new
 test('blog index puts Music Journal links below the regular posts, newest first', async () => {
   const main = (await page('blog')).querySelector('main');
   const groups = [...main.querySelectorAll('ul, h2')];
-  assert.deepEqual(groups.map(group => group.localName), ['ul', 'h2', 'ul']);
-  assert.equal(groups[1].textContent, 'Music Journal');
-  assert.equal(groups[0].querySelector('a').getAttribute('href'), '/blog/fixture-latest/');
-  assert.equal(groups[0].querySelector('a[href*="music-journal"]'), null);
-  assert.deepEqual([...groups[2].querySelectorAll('a')].map(link => link.getAttribute('href')),
+  assert.deepEqual(groups.map(group => group.localName), ['h2', 'ul', 'h2', 'ul']);
+  const [blogHeading, blogPosts, journalHeading, journalPosts] = groups;
+  assert.equal(blogHeading.textContent, 'Blog');
+  assert.equal(journalHeading.textContent, 'Music Journal');
+  assert.equal(blogPosts.querySelector('a').getAttribute('href'), '/blog/fixture-latest/');
+  assert.equal(blogPosts.querySelector('a[href*="music-journal"]'), null);
+  assert.deepEqual([...journalPosts.querySelectorAll('a')].map(link => link.getAttribute('href')),
     ['z-newest', 'a-middle', 'm-oldest'].map(slug => `/blog/music-journal-${slug}/`));
 });
 

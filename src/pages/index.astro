@@ -28,9 +28,9 @@ Making <span class="intro-word"><a href="/music">music</a>,</span> <span class="
       <section class="latest-post" aria-labelledby="latest-post-heading">
         <h2 id="latest-post-heading">Latest blog post:</h2>
         <PixelBox>
-          <a class="latest-post-card" href={`/blog/${latestPost.id}/`} aria-labelledby="latest-post-title">
+          <a class="latest-post-card" href={`/blog/${latestPost.id}/`}>
             <time datetime={latestPost.data.date}>{latestPost.data.date}</time>
-            <h3 id="latest-post-title">{latestPost.data.title}</h3>
+            <h3>{latestPost.data.title}</h3>
             <p>{latestPost.data.summary}</p>
           </a>
         </PixelBox>
