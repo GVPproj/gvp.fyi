@@ -57,13 +57,19 @@ broadcast:
   note: October 2026; exact day unverified
 ```
 
-Cards show artwork and the original title only. Detail pages show the programme,
-title, original artwork and a plain Mixcloud listening link. Credits, broadcast
-dates, full durations and evidence links remain required repository metadata for
-manual verification, but are not rendered as separate fields or a Sources section.
-The template intentionally has no body renderer, player or download.
-`tests/radio-catalogue.test.js` checks every published card/detail journey, programme
+The artwork and original title link to the local episode page. At viewport widths
+of 48rem and above, each card also has a separate Mixcloud shortcut that opens
+in a new tab. It appears on hover or keyboard focus on devices with a fine
+pointer and hover support; otherwise it stays visible at those widths.
+Detail pages show the programme,
+title, original artwork and a plain Mixcloud listening link at every width.
+Credits, broadcast dates, full durations and evidence links remain required
+repository metadata for manual verification, but are not rendered as separate
+fields or a Sources section. The episode template has no body renderer, player
+or download.
+`tests/radio-catalogue.test.js` checks the published card/detail journeys, programme
 counts, representative canonical-link decisions and the minimal presentation.
+`tests/radio.test.js` also checks the separate Mixcloud shortcut.
 Update the researched expectations when intentionally adding or reclassifying
 recordings; keep the
 isolated validation scenarios in `tests/radio.test.js` independent of catalogue size.

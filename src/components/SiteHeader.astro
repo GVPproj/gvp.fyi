@@ -121,6 +121,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     const drawer = header?.querySelector<HTMLElement>('#site-nav')
     const panel = drawer?.querySelector('.drawer-panel')
     const actions = header?.querySelector('.header-actions')
+    const menuToggle = actions?.querySelector<HTMLButtonElement>('.menu-toggle')
     const player = header?.querySelector('[data-mini-player]')
     if (!drawer || !panel || !actions || !player) return
 
@@ -132,9 +133,16 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     }
     placePlayer()
     desktop.addEventListener('change', () => {
-      if (desktop.matches) drawer.hidePopover()
-      else document.querySelectorAll<HTMLElement>('.dropdown').forEach((menu) => menu.hidePopover())
+      // Closing the drawer or moving the player can blur its active control.
+      const focused = document.activeElement
+      const playerHadFocus = focused instanceof HTMLElement && player.contains(focused)
+      if (desktop.matches) drawer.hidePopover?.()
+      else document.querySelectorAll<HTMLElement>('.dropdown').forEach((menu) => menu.hidePopover?.())
       placePlayer()
+      if (playerHadFocus) {
+        const nextFocus = desktop.matches ? focused : menuToggle
+        nextFocus?.focus({ preventScroll: true })
+      }
     }, { signal: controller.signal })
     drawer.addEventListener('beforetoggle', (e) => {
       document.documentElement.style.overflow =

@@ -48,7 +48,13 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
         </a>
         {item.image && item.externalHref && (
           <div class="preview-overlay">
-            <a class="preview-link" href={item.externalHref} aria-label={`Open external link for ${item.title}`}>
+            <a
+              class="preview-link"
+              href={item.externalHref}
+              target="_blank"
+              rel="noopener"
+              aria-label={`Open external link for ${item.title} (opens in a new tab)`}
+            >
               <PixelIcon name="link" />
             </a>
           </div>

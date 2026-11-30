@@ -19,15 +19,10 @@ document.addEventListener('astro:page-load', () => {
   bindings = new AbortController();
   const { signal } = bindings;
   const deck = document.querySelector<HTMLElement>('.cd-player');
-  const variant = new URLSearchParams(location.search).get('variant');
-  const hideRack = import.meta.env.DEV && (variant === 'header' || variant === 'pixel');
 
   mountMini(mini, player, signal);
-  if (deck) {
-    deck.hidden = hideRack;
-    if (!hideRack) mountRack(deck, player, signal);
-  }
-  player.setBanks([mini, ...(deck && !hideRack ? [deck] : [])].map(root =>
+  if (deck) mountRack(deck, player, signal);
+  player.setBanks((deck ? [mini, deck] : [mini]).map(root =>
     [...root.querySelectorAll<SVGGElement>('[data-meter-bank]')]));
 });
 

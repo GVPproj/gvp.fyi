@@ -304,6 +304,29 @@ test('the nav CD player works on a direct visit and shares playback with the hom
   }
 });
 
+test('the nav CD player keeps keyboard focus reachable across the responsive breakpoint', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 740 } });
+  try {
+    await page.goto(`${origin}/`);
+    const menu = page.getByRole('button', { name: 'Open menu', exact: true });
+    const play = page.locator('[data-mini-player]').getByRole('button', { name: 'Play', exact: true });
+    const hasFocus = locator => locator.evaluate(element => element === document.activeElement);
+
+    await menu.click();
+    await play.waitFor({ state: 'visible' });
+    await play.focus();
+    await page.setViewportSize({ width: 800, height: 740 });
+    await page.locator('.header-actions [data-mini-player]').waitFor({ state: 'visible' });
+    assert.ok(await hasFocus(play), 'the same transport control keeps focus on desktop');
+
+    await page.setViewportSize({ width: 390, height: 740 });
+    await page.locator('#site-nav [data-mini-player]').waitFor({ state: 'attached' });
+    assert.ok(await hasFocus(menu), 'focus moves to the menu button when the player is hidden');
+  } finally {
+    await page.close();
+  }
+});
+
 test('the homepage CD plays independently of the latest blog card', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 740 }, colorScheme: 'dark' });
   try {
@@ -604,11 +627,11 @@ test('content row image shortcuts are separate links revealed by hover or keyboa
   try {
     await page.goto(`${origin}/music/`);
     const card = page.locator('a[href="/music/hbo"]');
-    const shortcut = page.getByRole('link', { name: 'Open external link for HBO', exact: true });
+    const shortcut = page.getByRole('link', { name: 'Open external link for HBO (opens in a new tab)', exact: true });
     const opacity = () => shortcut.evaluate(link => getComputedStyle(link).opacity);
     assert.equal(await opacity(), '0');
     assert.equal(await card.locator('.content-title').evaluate(title => getComputedStyle(title).textAlign), 'center');
-    assert.equal(await page.getByRole('link', { name: 'Open external link for Family (Japanese Edition)', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Open external link for Family (Japanese Edition) (opens in a new tab)', exact: true }).count(), 0);
 
     const image = card.locator('img');
     await image.hover();
@@ -625,9 +648,14 @@ test('content row image shortcuts are separate links revealed by hover or keyboa
     assert.equal(await shortcut.evaluate(link => link === document.activeElement), true);
     assert.equal(await opacity(), '1');
     const destination = 'https://thinkaboutlife.bandcamp.com/track/hbo';
-    await page.route(destination, route => route.fulfill({ body: 'External destination' }));
-    await page.keyboard.press('Enter');
-    await page.waitForURL(destination);
+    await page.context().route(destination, route => route.fulfill({ body: 'External destination' }));
+    const [newTab] = await Promise.all([
+      page.context().waitForEvent('page', { timeout: 5000 }),
+      page.keyboard.press('Enter'),
+    ]);
+    await newTab.waitForURL(destination);
+    assert.equal(await newTab.evaluate(() => window.opener), null);
+    assert.equal(page.url(), `${origin}/music/`);
   } finally {
     await page.close();
   }
