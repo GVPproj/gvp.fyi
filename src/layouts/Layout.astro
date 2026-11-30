@@ -29,6 +29,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="/fonts/gohu-400-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <script is:inline>
       (() => {
         const key = 'site-theme';
@@ -78,7 +79,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   </head>
   <body>
     <div id="navigation-status" role="status" aria-atomic="true"><span></span></div>
-    <SiteHeader />
+    <SiteHeader hasTracks={tracks.length > 0} />
     <main class:list={{ 'header-aligned': alignWithHeader, 'reading-column': readingColumn, 'collection-page': collection }} aria-label={title ?? (siteSettings.identity || undefined)}>
       <slot />
     </main>

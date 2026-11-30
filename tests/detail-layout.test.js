@@ -277,6 +277,54 @@ test('plain blog posts do not load cassette player styles', async () => {
   }
 });
 
+test('the homepage holds its first-paint layout while the font and player scripts load', async () => {
+  for (const width of [390, 768, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    let releaseFonts, releaseScripts;
+    const fonts = new Promise(resolve => { releaseFonts = resolve; });
+    const scripts = new Promise(resolve => { releaseScripts = resolve; });
+    try {
+      await page.route('**/fonts/gohu-400-latin.woff2', async route => {
+        await fonts;
+        await route.continue();
+      });
+      await page.route('**/_astro/*.js', async route => {
+        await scripts;
+        await route.continue();
+      });
+      await page.addInitScript(() => {
+        window.homeShifts = [];
+        new PerformanceObserver(list => {
+          window.homeShifts.push(...list.getEntries().filter(entry => !entry.hadRecentInput).map(entry => entry.value));
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.goto(`${origin}/`, { waitUntil: 'commit' });
+      await page.locator('.site-footer').waitFor();
+      await page.waitForFunction(() => document.querySelector('main') && getComputedStyle(document.querySelector('main')).display === 'flex');
+      await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+      const geometry = () => page.locator('.theme-toggle, .home-intro, .cd-player, .site-footer').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+      const before = await geometry();
+      const deck = page.locator('.cd-player');
+      assert.equal(await deck.locator('audio[controls]:visible').count(), 0, `native controls flashed at ${width}px`);
+      assert.ok(await deck.locator('[data-face][inert]').isVisible());
+
+      releaseFonts();
+      releaseScripts();
+      await deck.locator('[data-face]:not([inert])').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => document.readyState === 'complete');
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(await geometry(), before, `homepage geometry changed at ${width}px`);
+      assert.deepEqual(await page.evaluate(() => window.homeShifts), [], `homepage shifted at ${width}px`);
+    } finally {
+      releaseFonts();
+      releaseScripts();
+      await page.close();
+    }
+  }
+});
+
 test('the nav CD player works on a direct visit and shares playback with the homepage rack', async () => {
   const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
   try {
@@ -365,13 +413,10 @@ test('the homepage CD plays after visiting About and returning', async () => {
 
     const audio = page.locator('#cd-playback audio');
     const originalAudio = await audio.elementHandle();
-    const first = deck.locator('[data-fallback] a').first();
-    const firstSrc = await first.getAttribute('href');
-    const second = deck.locator('[data-fallback] a').nth(1);
-    const secondTitle = await second.textContent();
-    const selected = await second.getAttribute('href');
+    const [{ src: firstSrc }, { src: selected, title: secondTitle }] =
+      JSON.parse(await page.locator('#cd-playback').getAttribute('data-tracks'));
     await deck.getByRole('button', { name: 'Next track' }).press('Space');
-    assert.equal(await deck.getByRole('status').textContent(), await second.textContent());
+    assert.equal(await deck.getByRole('status').textContent(), secondTitle);
     const play = deck.getByRole('button', { name: 'Play', exact: true });
     const playIcon = await play.locator('path').getAttribute('d');
     await play.press('Space');
@@ -496,6 +541,8 @@ test('the homepage CD plays after visiting About and returning', async () => {
   const fallback = await browser.newPage({ javaScriptEnabled: false });
   try {
     await fallback.goto(`${origin}/`);
+    assert.ok(await fallback.locator('.cd-player [data-face]').isHidden());
+    assert.ok(await fallback.locator('[data-mini-player]').isHidden());
     assert.ok(await fallback.locator('.cd-player audio[controls][src="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
     assert.ok(await fallback.locator('.cd-player a[href="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
     for (const day of [20, 25, 26]) {

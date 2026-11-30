@@ -4,6 +4,8 @@ import PixelMenu from './elements/PixelMenu.astro'
 import MiniPlayer from './cd-player/MiniPlayer.astro'
 import PixelIcon from './elements/PixelIcon.astro'
 
+interface Props { hasTracks: boolean }
+const { hasTracks } = Astro.props
 const path = Astro.url.pathname
 
 import { siteSettings } from '../lib/site-settings'
@@ -58,6 +60,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
        come free, and the menu works before JS loads. Accepted tradeoff: no
        focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
+    {hasTracks && <MiniPlayer />}
     <button type="button" class="theme-toggle" data-theme-toggle>
       <span class="theme-light-action"><PixelIcon name="sun" /><span class="sr-only">Switch to light theme</span></span>
       <span class="theme-dark-action"><PixelIcon name="moon" /><span class="sr-only">Switch to dark theme</span></span>
@@ -96,7 +99,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
           ))}
         </ul>
       </nav>
-      <MiniPlayer />
     </div>
   </div>
 </header>
@@ -179,6 +181,12 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     align-items: center;
     justify-content: flex-end;
     gap: 0.25rem;
+  }
+
+  @media (width < 48rem) {
+    /* Hide the initial desktop markup until the drawer takes ownership.
+       Keep a mounted player focusable during a resize so bind() can move focus. */
+    .header-actions > :global([data-mini-player][inert]) { display: none; }
   }
 
   .theme-toggle {
@@ -428,7 +436,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     max-inline-size: 7.5rem;
   }
 
-  .drawer-panel > :global([data-mini-player]:not([hidden])) {
+  .drawer-panel > :global([data-mini-player]) {
     flex-shrink: 0;
     margin-block-start: 1rem;
   }

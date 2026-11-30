@@ -2,14 +2,14 @@
 import StereoMeter from './StereoMeter.astro';
 import Transport from './Transport.astro';
 ---
-<section aria-label="Music Journal CD player" data-mini-player hidden>
+<section aria-label="Music Journal CD player" data-mini-player inert>
   <span class="sr-only" role="status" data-mini-title></span>
   <StereoMeter />
   <Transport />
 </section>
 <style>
-  section:not([hidden]) { display: grid; }
   section {
+    display: grid;
     --transport-height: 1.5rem;
     grid-template-columns: 8.25rem minmax(0, 1fr);
     grid-template-areas: 'transport meter';
@@ -23,6 +23,9 @@ import Transport from './Transport.astro';
   section > :global(.keys) { grid-area: transport; }
   section > :global(.meter) { grid-area: meter; }
   section :global(button) { display: grid; place-items: center; }
+  @media (scripting: none) {
+    section { display: none; }
+  }
   @media (pointer: coarse) {
     section { --transport-height: 2rem; }
     section :global(.meter) { height: 1.5rem; }

@@ -3,7 +3,8 @@
   src: url('/fonts/gohu-400-latin.woff2') format('woff2');
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  /* Use the preloaded font when ready for first paint; don't rewrap the page later. */
+  font-display: optional;
 }
 
 :root {

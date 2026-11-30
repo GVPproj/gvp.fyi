@@ -87,7 +87,7 @@ function mountMini(mini: HTMLElement, player: Player, signal: AbortSignal) {
     const text = track.mode === 'ERR' ? 'Unable to play CD' : track.title;
     if (title.textContent !== text) title.textContent = text;
   }, signal);
-  mini.hidden = false;
+  mini.inert = false;
 }
 
 function mountRack(deck: HTMLElement, player: Player, signal: AbortSignal) {
@@ -105,8 +105,7 @@ function mountRack(deck: HTMLElement, player: Player, signal: AbortSignal) {
   }, signal);
 
   bindTransport(deck, player, signal);
-  deck.querySelector<HTMLElement>('[data-fallback]')!.hidden = true;
-  face.hidden = false;
+  face.inert = false;
 }
 
 function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal) {
