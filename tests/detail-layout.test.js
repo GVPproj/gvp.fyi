@@ -131,7 +131,7 @@ test('The navbar theme toggle follows system preference until overridden and rem
   }
 });
 
-test('the pinned header spans the viewport while detail articles and footer content stay centered', async () => {
+test('the pinned header and footer span the viewport while detail articles stay centered', async () => {
   const page = await browser.newPage();
   // No external embeds are needed to measure the local layout.
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -141,7 +141,7 @@ test('the pinned header spans the viewport while detail articles and footer cont
       for (const path of ['/likes/john-heward/', '/music/the-lookout/', '/software/tipbox/', '/radio/afw-2026-10-20/', '/blog/the-agent-shepherd/']) {
         await page.goto(`${origin}${path}`);
         await page.evaluate(() => document.fonts.ready);
-        const boxes = await page.locator('.site-header, main article, .footer-content').evaluateAll(elements => elements.map(element => {
+        const boxes = await page.locator('.site-header, main article, .site-footer').evaluateAll(elements => elements.map(element => {
           const { x, width } = element.getBoundingClientRect();
           return { x, width };
         }));
@@ -151,16 +151,43 @@ test('the pinned header spans the viewport while detail articles and footer cont
         const layoutWidth = await page.locator('html').evaluate(el => el.getBoundingClientRect().width);
         assert.equal(header.x, 0, path);
         assert.equal(header.width, layoutWidth, path);
+        assert.deepEqual(footer, header, `${path} at ${width}: footer should match header width and position`);
         const columnWidth = Math.min(672, layoutWidth - 48);
-        for (const box of [article, footer]) {
-          assert.ok(Math.abs(box.width - columnWidth) < 1, `${path} at ${width}: column width ${box.width}`);
-          assert.ok(Math.abs(box.x - (layoutWidth - columnWidth) / 2) < 1, `${path} at ${width}: column not centered`);
-        }
+        assert.ok(Math.abs(article.width - columnWidth) < 1, `${path} at ${width}: article width ${article.width}`);
+        assert.ok(Math.abs(article.x - (layoutWidth - columnWidth) / 2) < 1, `${path} at ${width}: article not centered`);
         if (path === '/blog/the-agent-shepherd/') {
           await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
           assert.ok(await page.evaluate(() => window.scrollY > 0));
           assert.equal((await page.locator('.site-header').boundingBox()).y, 0, `header stays pinned at ${width}px`);
         }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test('each row of footer badges starts at the header inset', async () => {
+  const page = await browser.newPage();
+  try {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${origin}/`);
+      const { inset, gap, badges } = await page.evaluate(() => {
+        const row = document.querySelector('.footer-badges');
+        return {
+          inset: document.querySelector('.site-header .home').getBoundingClientRect().left,
+          gap: parseFloat(getComputedStyle(row).columnGap),
+          badges: Array.from(row.children, badge => {
+            const { left, right, top } = badge.getBoundingClientRect();
+            return { left, right, top };
+          }),
+        };
+      });
+      assert.equal(new Set(badges.map(badge => badge.top)).size, width === 390 ? 2 : 1);
+      for (const [i, badge] of badges.entries()) {
+        const previous = badges[i - 1];
+        assert.equal(badge.left, previous?.top === badge.top ? previous.right + gap : inset);
       }
     }
   } finally {
@@ -212,12 +239,57 @@ test('plain blog posts do not load cassette player styles', async () => {
   }
 });
 
+test('the nav CD player works on a direct visit and shares playback with the homepage rack', async () => {
+  const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
+  try {
+    await page.goto(`${origin}/blog/the-agent-shepherd/`);
+    const mini = page.locator('[data-mini-player]');
+    const desktopMini = page.locator('.header-actions [data-mini-player]');
+    await desktopMini.waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const play = mini.getByRole('button', { name: 'Play', exact: true });
+    await play.click();
+    const audio = page.locator('#cd-playback audio');
+    await page.waitForFunction(() => document.querySelector('#cd-playback audio').currentTime > 0);
+    const originalAudio = await audio.elementHandle();
+
+    await page.locator('header a.home').click();
+    await page.waitForURL(`${origin}/`);
+    await desktopMini.waitFor({ state: 'visible' });
+    const rack = page.locator('.cd-player');
+    await rack.getByRole('button', { name: 'Pause', exact: true }).waitFor({ state: 'visible' });
+    assert.ok(await audio.evaluate((el, original) => el === original && !el.paused, originalAudio));
+    assert.equal(await rack.locator('[data-mode]').textContent(), 'PLAY');
+    await page.waitForFunction(() => {
+      const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank], .cd-player [data-meter-bank]');
+      return banks.length === 4 && [...banks].every(bank => !getComputedStyle(bank).clipPath.includes('100%'));
+    });
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const mobileMini = page.locator('#site-nav [data-mini-player]');
+    await mobileMini.waitFor({ state: 'visible' });
+    await mobileMini.getByRole('button', { name: 'Pause', exact: true }).click();
+    assert.ok(await audio.evaluate(el => el.paused));
+    await rack.locator('[data-mode]').filter({ hasText: 'PAUSE' }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 test('the homepage CD plays independently of the latest blog card', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
+  const page = await browser.newPage({ viewport: { width: 320, height: 740 }, colorScheme: 'dark' });
   try {
     await page.goto(`${origin}/`);
     const deck = page.locator('.cd-player');
     const mini = page.locator('[data-mini-player]');
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    const theme = page.getByRole('button', { name: 'Switch to light theme' });
+    const menuBox = await menu.boundingBox();
+    const themeBox = await theme.boundingBox();
+    assert.equal(320 - (menuBox.x + menuBox.width), 8, 'menu sits at the right edge of the header');
+    assert.equal(menuBox.x - (themeBox.x + themeBox.width), 4, 'theme toggle sits directly left of menu');
+    assert.equal(await menu.evaluate(el => getComputedStyle(el).borderWidth), '0px');
     const card = page.locator('.latest-post-card');
     const href = await card.getAttribute('href');
     assert.match(href, /^\/blog\/(?!music-journal-).+\/$/);
@@ -258,23 +330,52 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await card.click();
     await page.waitForURL(`${origin}${href}`);
     assert.equal(await page.locator('.post-body music-deck').count(), 0);
-    const assertHeaderPlayer = async () => {
-      const header = page.locator('.site-header');
-      await header.locator('[data-mini-player]').waitFor({ state: 'visible' });
+    const assertPlayerLayout = async (mobile) => {
+      const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.site-header .header-actions');
+      await container.locator('[data-mini-player]').waitFor({ state: 'visible' });
+      if (mobile) await page.waitForFunction(() =>
+        getComputedStyle(document.querySelector('#site-nav .drawer-panel')).transform === 'none');
       assert.equal(await mini.count(), 1);
-      const bar = await header.boundingBox();
+      const bar = await container.boundingBox();
       const player = await mini.boundingBox();
+      if (mobile) {
+        const nav = container.getByRole('navigation', { name: 'Mobile navigation' });
+        assert.ok(await nav.getByRole('link', { name: 'Home', exact: true }).locator('svg.sig').isVisible());
+        const links = await nav.boundingBox();
+        const { top, bottom } = await container.evaluate(el => {
+          const { paddingBlockStart, paddingBlockEnd } = getComputedStyle(el);
+          return { top: parseFloat(paddingBlockStart), bottom: parseFloat(paddingBlockEnd) };
+        });
+        const playerGap = await mini.evaluate(el => parseFloat(getComputedStyle(el).marginBlockStart));
+        assert.ok(Math.abs(bar.y + bar.height - bottom - (player.y + player.height)) < 1,
+          'player sits at the bottom of the drawer');
+        const above = links.y - (bar.y + top);
+        const below = player.y - playerGap - (links.y + links.height);
+        assert.ok(Math.abs(above - below) < 1, 'navigation is centered in the space above the player');
+      }
       assert.ok(player.x >= bar.x && player.x + player.width <= bar.x + bar.width);
       assert.ok(player.y >= bar.y && player.y + player.height <= bar.y + bar.height);
       const meter = await mini.getByRole('img', { name: /stereo playback peak meter/i }).boundingBox();
       assert.ok(meter && meter.width > 0 && meter.height > 0, 'stereo meter is visible');
       for (const button of await mini.getByRole('button').all()) {
         const box = await button.boundingBox();
-        assert.ok(box.x + box.width <= meter.x + 1, 'meter sits right of controls');
-        assert.ok(box.y < meter.y + meter.height && meter.y < box.y + box.height, 'meter shares the controls row');
+        if (mobile) {
+          assert.ok(meter.y + meter.height <= box.y, 'meter sits above controls');
+        } else {
+          assert.ok(box.x + box.width <= meter.x + 1, 'meter sits right of controls');
+          assert.ok(box.y < meter.y + meter.height && meter.y < box.y + box.height, 'meter shares the controls row');
+        }
       }
     };
-    await assertHeaderPlayer();
+    assert.ok(await mini.isHidden(), 'mobile player is hidden while the drawer is closed');
+    await menu.click();
+    await assertPlayerLayout(true);
+    await page.keyboard.press('Escape');
+    await mini.waitFor({ state: 'hidden' });
+    assert.ok(await menu.evaluate(el => el === document.activeElement));
+    await waitForTrack(selected);
+    await menu.press('Enter');
+    await assertPlayerLayout(true);
     assert.ok(await audio.evaluate((el, original) => el === original, originalAudio));
     await waitForTrack(selected);
     const key = name => mini.getByRole('button', { name, exact: true });
@@ -292,7 +393,8 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await waitForTrack(selected);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await assertHeaderPlayer();
+    await assertPlayerLayout(false);
+    await page.locator('#site-nav').waitFor({ state: 'hidden' });
     await waitForTrack(selected);
     const waitForLevels = playing => page.waitForFunction(playing => {
       const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank]');
@@ -308,7 +410,10 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await waitForTrack(selected);
 
     await page.setViewportSize({ width: 320, height: 740 });
-    await assertHeaderPlayer();
+    await page.locator('#site-nav [data-mini-player]').waitFor({ state: 'attached' });
+    assert.ok(await mini.isHidden());
+    await menu.click();
+    await assertPlayerLayout(true);
     await waitForTrack(selected);
     await key('Pause').click();
     const position = await audio.evaluate(el => el.currentTime);
@@ -467,6 +572,40 @@ test('blog images scale to the post width without overflowing', async () => {
   }
 });
 
+test('content row image shortcuts are separate links revealed by hover or keyboard focus', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`${origin}/music/`);
+    const card = page.locator('a[href="/music/hbo"]');
+    const shortcut = page.getByRole('link', { name: 'Open external link for HBO', exact: true });
+    const opacity = () => shortcut.evaluate(link => getComputedStyle(link).opacity);
+    assert.equal(await opacity(), '0');
+    assert.equal(await card.locator('.content-title').evaluate(title => getComputedStyle(title).textAlign), 'center');
+    assert.equal(await page.getByRole('link', { name: 'Open external link for Family (Japanese Edition)', exact: true }).count(), 0);
+
+    const image = card.locator('img');
+    await image.hover();
+    assert.equal(await opacity(), '1');
+    const artwork = await image.boundingBox();
+    const button = await shortcut.boundingBox();
+    assert.equal(button.width, button.height);
+    assert.ok(button.x > artwork.x + artwork.width / 2 && button.x + button.width <= artwork.x + artwork.width);
+    assert.ok(button.y > artwork.y + artwork.height / 2 && button.y + button.height <= artwork.y + artwork.height);
+
+    await page.mouse.move(0, 0);
+    await card.focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await shortcut.evaluate(link => link === document.activeElement), true);
+    assert.equal(await opacity(), '1');
+    const destination = 'https://thinkaboutlife.bandcamp.com/track/hbo';
+    await page.route(destination, route => route.fulfill({ body: 'External destination' }));
+    await page.keyboard.press('Enter');
+    await page.waitForURL(destination);
+  } finally {
+    await page.close();
+  }
+});
+
 test('content rows reveal batches of 14 and preserve keyboard access', async () => {
   const page = await browser.newPage();
   try {
@@ -483,7 +622,7 @@ test('content rows reveal batches of 14 and preserve keyboard access', async () 
       while (visible < total) {
         await button.focus();
         await page.keyboard.press('Enter');
-        assert.equal(await row.locator('li').nth(visible).locator('a').evaluate(link => link === document.activeElement), true);
+        assert.equal(await row.locator('li').nth(visible).locator(':scope > a').evaluate(link => link === document.activeElement), true);
         visible = Math.min(visible + 14, total);
         assert.equal(await row.locator('li:visible').count(), visible);
       }

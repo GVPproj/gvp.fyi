@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { siteSettings } from '../lib/site-settings';
+import { getDatedEntries } from '../lib/dated-entries';
 import '../styles/global.css';
 import '../styles/cursors.css';
 
@@ -19,6 +20,7 @@ const pageTitle = title ? `${title}${siteSettings.title ? ` · ${siteSettings.ti
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const imageURL = new URL('/social/og-image.png', Astro.site);
 const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.fyi.';
+const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.track);
 ---
 
 <!doctype html>
@@ -70,7 +72,6 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@variable,variable-italic&display=swap" />
     <title>{pageTitle}</title>
     <ClientRouter fallback="swap" />
   </head>
@@ -81,7 +82,7 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
       <slot />
     </main>
     <SiteFooter />
-    <div id="cd-playback" hidden transition:persist="cd-playback" transition:animate="none">
+    <div id="cd-playback" hidden data-tracks={JSON.stringify(tracks)} transition:persist="cd-playback" transition:animate="none">
       <audio preload="none"></audio>
     </div>
   </body>
@@ -90,6 +91,13 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
 <style>
   main.collection-page {
     justify-content: flex-start;
+  }
+
+  @media (width < 48rem) {
+    main.collection-page:has(:global(.content-row)) {
+      /* Line up the row borders with the visible signature and menu glyph. */
+      padding-inline: .75rem 1.1875rem;
+    }
   }
 
   @media (width >= 48rem) {
@@ -102,6 +110,7 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
 </style>
 
 <script>
+  import '../components/cd-player/playback';
   import '../scripts/navigation-loading';
   import '../scripts/link-hover';
 </script>

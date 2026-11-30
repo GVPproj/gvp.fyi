@@ -63,6 +63,7 @@ export async function getLikes() {
       ...data,
       entry,
       href: `/likes/${encodeURIComponent(data.slug)}`,
+      externalHref: source,
       title: data.title || (data.type === 'quote' ? 'Quote' : data.type === 'note' ? 'Personal note'
         : assetKind === 'pdf' ? 'PDF document' : assetKind === 'image' ? 'Image' : 'Link'),
       media,

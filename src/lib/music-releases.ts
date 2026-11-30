@@ -18,6 +18,7 @@ export async function getMusicReleases() {
       ...data,
       entry,
       href: `/music/${data.slug}`,
+      externalHref: data.url ?? data.streaming?.spotify ?? data.streaming?.apple ?? data.streaming?.tidal ?? data.streaming?.soundcloud,
       title: data.display_title ?? data.title,
       image: data.artwork,
       subtitle: data.credit ? data.artist : undefined,

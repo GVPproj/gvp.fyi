@@ -104,7 +104,7 @@ test('overviews preserve category policies and normalized links', async () => {
     const categories = settings.categories[registry].filter(category => section !== 'likes' || category.id !== 'empty');
     if (section === 'likes') categories.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
     assert.deepEqual([...document.querySelectorAll('.content-row h2')].map(el => el.textContent), categories.map(category => category.title));
-    for (const link of document.querySelectorAll('.content-row li a')) {
+    for (const link of document.querySelectorAll('.content-row li > a')) {
       const destination = await page(link.getAttribute('href'));
       assert.ok(destination.querySelector('main h1'), `Missing detail page for ${link.getAttribute('href')}`);
     }
@@ -160,7 +160,7 @@ test('Inside Touch has its own music row and a verified release player', async (
   const row = [...overview.querySelectorAll('.content-row')]
     .find(row => row.querySelector('h2')?.textContent === 'as Inside Touch');
   assert.ok(row);
-  assert.deepEqual([...row.querySelectorAll('li a')].map(link => link.getAttribute('href')), [
+  assert.deepEqual([...row.querySelectorAll('li > a')].map(link => link.getAttribute('href')), [
     '/music/ep2', '/music/different-sense', '/music/kawhi', '/music/mr-clutch',
     '/music/the-answer', '/music/trey-5', '/music/the-truth',
   ]);
@@ -198,7 +198,7 @@ test('Inside Touch has its own music row and a verified release player', async (
 
 test('Likes previews are rendered text, with fallback titles and ID redirects', async () => {
   const overview = await page('likes');
-  const fixtureLinks = [...overview.querySelectorAll('.content-row li a')]
+  const fixtureLinks = [...overview.querySelectorAll('.content-row li > a')]
     .map(link => link.getAttribute('href')).filter(href => href.startsWith('/likes/fixture-'));
   assert.deepEqual(fixtureLinks, ['/likes/fixture-quote', '/likes/fixture-pdf', '/likes/fixture-note']);
   for (const [slug, title, text] of [

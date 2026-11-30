@@ -22,7 +22,7 @@ before(async () => {
 after(async () => workspace?.cleanup());
 
 test('A Friendly Wave includes Island City continuations and shared broadcasts in date order', async () => {
-  const cards = [...row('a-friendly-wave').querySelectorAll('a')];
+  const cards = [...row('a-friendly-wave').querySelectorAll('li > a')];
   assert.deepEqual(cards.map(card => card.getAttribute('href')), [
     '/radio/afw-2026-11-24', '/radio/afw-2026-11-17', '/radio/afw-2026-10-20', '/radio/island-city-2026-07-29', '/radio/island-city-2026-07-22',
     '/radio/afw-2026-06-30', '/radio/afw-2026-03-01', '/radio/afw-2026-02-10',
@@ -33,7 +33,7 @@ test('A Friendly Wave includes Island City continuations and shared broadcasts i
 
 test('on FSR.live contains only the full FSR catalogue', async () => {
   assert.equal(row('island-city').querySelector('h2').textContent, 'on FSR.live');
-  const cards = [...row('island-city').querySelectorAll('a')];
+  const cards = [...row('island-city').querySelectorAll('li > a')];
   assert.equal(cards.length, 119);
   for (const card of cards) {
     const detail = await page(card.getAttribute('href'));
@@ -57,7 +57,7 @@ test('on FSR.live contains only the full FSR catalogue', async () => {
 });
 
 test('all recordings have title-only cards and artwork-led detail pages without metadata or sources', async () => {
-  const appearances = [...row('other-appearances').querySelectorAll('a')];
+  const appearances = [...row('other-appearances').querySelectorAll('li > a')];
   assert.deepEqual(appearances.map(card => card.getAttribute('href')), [
     '/radio/other-noods-radio-2019-12-18', '/radio/other-the-lot-radio-2019-03-06',
     '/radio/other-solid-steel-2018-11-23', '/radio/other-n10as-2018-11-11',
@@ -66,7 +66,7 @@ test('all recordings have title-only cards and artwork-led detail pages without 
   const recordings = new Set();
   assert.equal(overview.querySelectorAll('.empty-preview').length, 0);
   for (const programme of ['a-friendly-wave', 'island-city', 'other-appearances']) {
-    for (const card of row(programme).querySelectorAll('a')) {
+    for (const card of row(programme).querySelectorAll('li > a')) {
       const route = card.getAttribute('href');
       assert.match(route, /^\/radio\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
       assert.equal(routes.has(route), false, route);

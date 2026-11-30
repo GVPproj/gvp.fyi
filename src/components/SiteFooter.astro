@@ -1,23 +1,21 @@
 <footer class="site-footer">
-  <div class="footer-content">
-    <div class="footer-badges">
-      <a href="/rss.xml" target="_blank" rel="noopener noreferrer" data-astro-reload>
-        <img src="/images/rss-button.gif" alt="RSS Feed" width="88" height="31" loading="lazy" />
-      </a>
-      <button class="construction-toggle" type="button" popovertarget="construction-worker" aria-label="Under construction: toggle construction worker">
-        <img src="/images/button471.png" alt="Under construction" width="88" height="31" loading="lazy" />
-      </button>
-      <a href="https://www.firefox.com/" target="_blank" rel="noopener noreferrer">
-        <img src="/images/1firefox4.gif" alt="Firefox" width="88" height="31" loading="lazy" />
-      </a>
-      <a href="https://www.firefox.com/" target="_blank" rel="noopener noreferrer" aria-label="Get Firefox — Google Chrome is evil">
-        <img src="/images/1chrome.gif" alt="Google Chrome is evil" width="88" height="31" loading="lazy" />
-      </a>
-      <img src="/images/1sucks.gif" alt="This website sucks" width="76" height="31" loading="lazy" />
-      <a href="https://unbusy.day/" target="_blank" rel="noopener noreferrer">
-        <img src="/images/unbusy-day.png" alt="Unbusy Day" width="88" height="31" loading="lazy" />
-      </a>
-    </div>
+  <div class="footer-badges">
+    <a href="/rss.xml" target="_blank" rel="noopener noreferrer" data-astro-reload>
+      <img src="/images/rss-button.gif" alt="RSS Feed" width="88" height="31" loading="lazy" />
+    </a>
+    <button class="construction-toggle" type="button" popovertarget="construction-worker" aria-label="Under construction: toggle construction worker">
+      <img src="/images/button471.png" alt="Under construction" width="88" height="31" loading="lazy" />
+    </button>
+    <a href="https://www.firefox.com/" target="_blank" rel="noopener noreferrer">
+      <img src="/images/1firefox4.gif" alt="Firefox" width="88" height="31" loading="lazy" />
+    </a>
+    <a href="https://www.firefox.com/" target="_blank" rel="noopener noreferrer" aria-label="Get Firefox — Google Chrome is evil">
+      <img src="/images/1chrome.gif" alt="Google Chrome is evil" width="88" height="31" loading="lazy" />
+    </a>
+    <img src="/images/1sucks.gif" alt="This website sucks" width="76" height="31" loading="lazy" />
+    <a href="https://unbusy.day/" target="_blank" rel="noopener noreferrer">
+      <img src="/images/unbusy-day.png" alt="Unbusy Day" width="88" height="31" loading="lazy" />
+    </a>
   </div>
 </footer>
 
@@ -32,41 +30,16 @@
   .site-footer {
     width: 100%;
     border-block-start: 1px solid var(--ink-700);
-    padding: 0.5em 1.5rem;
+    padding-block: 2px max(2px, env(safe-area-inset-bottom));
+    padding-inline: var(--site-bar-inline-padding);
     margin-top: 8rem;
-    padding-block-end: max(2rem, env(safe-area-inset-bottom));
-  }
-
-  .footer-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-inline: auto;
-  }
-
-
-  @media (width >= 48rem) {
-    .site-footer {
-      grid-column: 2;
-      max-width: none;
-      padding-inline: 0;
-    }
-
-    .footer-content {
-      max-width: none;
-      margin: 0;
-      width: 100%;
-    }
   }
 
   .footer-badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
-    width: 100%;
   }
 
   .footer-badges > * {
@@ -84,7 +57,7 @@
 
   .construction-toggle:focus-visible {
     outline: 2px solid currentColor;
-    outline-offset: 4px;
+    outline-offset: 0;
   }
 
   .construction-worker {

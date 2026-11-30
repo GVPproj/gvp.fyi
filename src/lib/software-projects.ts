@@ -10,6 +10,7 @@ export async function getSoftwareProjects() {
       ...entry.data,
       entry,
       href: `/software/${entry.id}`,
+      externalHref: entry.data.url ?? entry.data.repo,
       image: entry.data.screenshot,
     };
   }).sort((a, b) => a.order - b.order || a.entry.id.localeCompare(b.entry.id));

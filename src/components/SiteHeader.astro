@@ -2,7 +2,7 @@
 import Sig from './elements/Sig.astro'
 import PixelMenu from './elements/PixelMenu.astro'
 import MiniPlayer from './cd-player/MiniPlayer.astro'
-import ThemeIcon from './elements/ThemeIcon.astro'
+import PixelIcon from './elements/PixelIcon.astro'
 
 const path = Astro.url.pathname
 
@@ -26,7 +26,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     href="/"
     aria-label="Go back to the homepage"
     aria-current={path === '/' ? 'page' : undefined}
-    class:list={['home', { current: path === '/' }]}
+    class="home"
   >
     <Sig />
   </a>
@@ -58,45 +58,47 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
        come free, and the menu works before JS loads. Accepted tradeoff: no
        focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
+    <button type="button" class="theme-toggle" data-theme-toggle>
+      <span class="theme-light-action"><PixelIcon name="sun" /><span class="sr-only">Switch to light theme</span></span>
+      <span class="theme-dark-action"><PixelIcon name="moon" /><span class="sr-only">Switch to dark theme</span></span>
+    </button>
     <button type="button" popovertarget="site-nav" class="menu-toggle" aria-label="Open menu">
       <PixelMenu />
-    </button>
-    <MiniPlayer />
-    <button type="button" class="theme-toggle" data-theme-toggle>
-      <span class="theme-light-action"><ThemeIcon name="sun" /><span class="sr-only">Switch to light theme</span></span>
-      <span class="theme-dark-action"><ThemeIcon name="moon" /><span class="sr-only">Switch to dark theme</span></span>
     </button>
   </div>
 
   <!-- Native right-side drawer styled after unbusy.day's pixel menu. -->
-  <nav popover id="site-nav" aria-label="Mobile navigation">
-    <button type="button" popovertarget="site-nav" popovertargetaction="hide" class="menu-close" aria-label="Close menu"><PixelMenu open /></button>
+  <div popover id="site-nav">
+    <button type="button" popovertarget="site-nav" popovertargetaction="hide" class="menu-close" aria-label="Close menu" autofocus><PixelMenu open /></button>
     <div class="drawer-panel">
-    <ul>
-      <li>
-        <a href="/" class:list={{ current: path === '/' }} aria-current={path === '/' ? 'page' : undefined}>
-          <span>{siteSettings.homeLabel}</span>
-        </a>
-      </li>
-      {navigation.map((group) => group.children ? (
-        <li>
-          <details open={group.current}>
-            <summary class:list={{ current: group.current }}>{group.label}</summary>
-            <ul>
-              {group.children.map((child) => (
-                <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
-              ))}
-            </ul>
-          </details>
-        </li>
-      ) : group.disabled ? (
-        <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
-      ) : (
-        <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}><span>{group.label}</span></a></li>
-      ))}
-    </ul>
+      <nav aria-label="Mobile navigation">
+        <ul>
+          <li>
+            <a href="/" class="drawer-home" aria-label={siteSettings.homeLabel} aria-current={path === '/' ? 'page' : undefined}>
+              <Sig animate={false} />
+            </a>
+          </li>
+          {navigation.map((group) => group.children ? (
+            <li>
+              <details open={group.current}>
+                <summary class:list={{ current: group.current }}>{group.label}</summary>
+                <ul>
+                  {group.children.map((child) => (
+                    <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ) : group.disabled ? (
+            <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
+          ) : (
+            <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}><span>{group.label}</span></a></li>
+          ))}
+        </ul>
+      </nav>
+      <MiniPlayer />
     </div>
-  </nav>
+  </div>
 </header>
 
 <script>
@@ -110,25 +112,34 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   let controller = new AbortController()
 
-  function bindScrollLock() {
-    const nav = document.querySelector<HTMLElement>('#site-nav')
-    if (!nav) return
-    const desktop = window.matchMedia('(min-width: 48rem)')
-    desktop.addEventListener('change', () => {
-      if (desktop.matches) nav.hidePopover()
-      else document.querySelectorAll<HTMLElement>('.dropdown').forEach((menu) => menu.hidePopover())
-    }, { signal: controller.signal })
-    nav.addEventListener('beforetoggle', (e) => {
-      document.documentElement.style.overflow =
-        (e as ToggleEvent).newState === 'open' ? 'hidden' : ''
-    })
-  }
-
   function bind() {
     controller.abort()
     controller = new AbortController()
     document.documentElement.style.overflow = ''
-    bindScrollLock()
+
+    const header = document.querySelector('.site-header')
+    const drawer = header?.querySelector<HTMLElement>('#site-nav')
+    const panel = drawer?.querySelector('.drawer-panel')
+    const actions = header?.querySelector('.header-actions')
+    const player = header?.querySelector('[data-mini-player]')
+    if (!drawer || !panel || !actions || !player) return
+
+    // Move the existing controls, so resizing keeps their playback binding.
+    const desktop = window.matchMedia('(min-width: 48rem)')
+    const placePlayer = () => {
+      if (desktop.matches) actions.prepend(player)
+      else panel.append(player)
+    }
+    placePlayer()
+    desktop.addEventListener('change', () => {
+      if (desktop.matches) drawer.hidePopover()
+      else document.querySelectorAll<HTMLElement>('.dropdown').forEach((menu) => menu.hidePopover())
+      placePlayer()
+    }, { signal: controller.signal })
+    drawer.addEventListener('beforetoggle', (e) => {
+      document.documentElement.style.overflow =
+        (e as ToggleEvent).newState === 'open' ? 'hidden' : ''
+    }, { signal: controller.signal })
   }
   document.addEventListener('astro:page-load', bind)
 </script>
@@ -151,7 +162,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     z-index: 10;
     align-items: center;
     --nav-target-height: 2.125rem;
-    padding: .125rem .5rem;
+    --header-block-padding: .125rem;
+    padding: var(--header-block-padding) var(--site-bar-inline-padding);
     border-bottom: 1px solid var(--ink-700);
     background: var(--colour-fill);
   }
@@ -160,15 +172,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     display: flex;
     flex: 1;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.25rem;
-  }
-
-  .header-actions > :global([data-mini-player]) {
-    margin-inline-start: auto;
-  }
-
-  .header-actions > :global([data-mini-player][hidden]) + .theme-toggle {
-    margin-inline-start: auto;
   }
 
   .theme-toggle {
@@ -196,24 +201,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     header { --nav-target-height: 2.75rem; }
   }
 
-  @media (28rem <= width < 30rem) {
-    header:has(:global([data-mini-player]:not([hidden]))) .home { width: 3.75rem; }
-  }
-
-  @media (width < 28rem) {
-    header:has(:global([data-mini-player]:not([hidden]))) .header-actions {
-      display: contents;
-    }
-    header:has(:global([data-mini-player]:not([hidden]))) {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      row-gap: 0;
-    }
-    .menu-toggle { justify-self: start; }
-    .theme-toggle { grid-column: 3; grid-row: 1; }
-    header :global([data-mini-player]) { grid-column: 1 / -1; justify-self: end; }
-  }
-
   .home {
     display: flex;
     align-items: center;
@@ -221,6 +208,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     min-height: var(--nav-target-height);
     padding-inline: .1875rem;
     color: var(--colour-text-base);
+  }
+
+  @media (width < 48rem) {
+    .home { width: 6.875rem; }
   }
 
   header :global(.sig) {
@@ -295,6 +286,11 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   @media (width >= 48rem) {
     header { padding-block: 0; }
 
+    .home[aria-current='page'] {
+      background: var(--colour-highlight);
+      color: var(--colour-fill);
+    }
+
     .desktop {
       display: block;
       flex-shrink: 0;
@@ -327,7 +323,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   summary::-webkit-details-marker { display: none; }
 
   #site-nav details ul {
-    padding-inline-start: 1rem;
     font-size: 1.125rem;
   }
 
@@ -365,9 +360,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   .menu-close {
     position: fixed;
-    top: 1.5rem;
-    transform: translateY(-50%);
-    right: 1rem;
+    inset-block-start: var(--header-block-padding);
+    inset-inline-end: var(--site-bar-inline-padding);
     z-index: 10;
   }
 
@@ -375,10 +369,11 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   .menu-close {
     display: grid;
     place-items: center;
-    padding: 0.4rem;
-    border: 1px solid var(--ink-500);
-    border-radius: 0;
-    background: var(--colour-fill);
+    inline-size: 2.75rem;
+    min-block-size: var(--nav-target-height);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--colour-text-base);
     box-shadow: none;
     cursor: var(--cursor-pointer);
@@ -404,9 +399,11 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   .drawer-panel {
+    display: flex;
+    flex-direction: column;
     height: 100%;
     overflow-y: auto;
-    padding: 5.5rem 0.75rem max(1.5rem, env(safe-area-inset-bottom));
+    padding: calc(var(--nav-target-height) + var(--header-block-padding) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
     border-inline-start: 2px solid var(--colour-border);
     border-radius: 0;
     background: var(--colour-fill);
@@ -415,6 +412,20 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     overscroll-behavior: contain;
     transform: translateX(100%);
     transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .drawer-panel > nav {
+    flex-shrink: 0;
+    margin-block: auto;
+  }
+
+  .drawer-home :global(.sig) {
+    max-inline-size: 7.5rem;
+  }
+
+  .drawer-panel > :global([data-mini-player]:not([hidden])) {
+    flex-shrink: 0;
+    margin-block-start: 1rem;
   }
 
   #site-nav:popover-open .drawer-panel {
@@ -454,9 +465,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   #site-nav .disabled {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 0.875rem;
     padding: 0.875rem 1rem;
+    text-align: center;
   }
 
   @media (prefers-reduced-motion: reduce) {

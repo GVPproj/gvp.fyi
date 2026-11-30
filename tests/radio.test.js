@@ -61,7 +61,7 @@ test('navigation exposes Radio as a direct, current link in both menus', async (
   assert.equal(document.querySelector('main h1').textContent, 'Radio');
   for (const [selector, expected] of [
     ['nav[aria-label="Main navigation"] > ul > li', desktopLinks],
-    ['nav[aria-label="Mobile navigation"] > .drawer-panel > ul > li', mobileLinks],
+    ['nav[aria-label="Mobile navigation"] > ul > li', mobileLinks],
   ]) {
     const items = [...document.querySelectorAll(selector)];
     const links = items.map(item => {
@@ -69,7 +69,7 @@ test('navigation exposes Radio as a direct, current link in both menus', async (
       assert.ok(link, `${item.textContent.trim()} must be a direct link`);
       return link;
     });
-    assert.deepEqual(links.map(link => [link.textContent.trim(), link.getAttribute('href')]), expected);
+    assert.deepEqual(links.map(link => [link.getAttribute('aria-label') ?? link.textContent.trim(), link.getAttribute('href')]), expected);
     for (const link of links) {
       assert.equal(link.getAttribute('aria-current'), link.getAttribute('href') === '/radio/' ? 'page' : null);
     }
@@ -91,7 +91,7 @@ test('verified broadcasts sort newest first with uncertain and unknown dates las
     directories.push(await addEpisode('unknown-date', { broadcast: { status: 'unknown' } }));
     await build();
     const overview = await page('radio');
-    assert.deepEqual([...overview.querySelectorAll('.content-row a')].map(link => link.getAttribute('href')),
+    assert.deepEqual([...overview.querySelectorAll('.content-row li > a')].map(link => link.getAttribute('href')),
       ['/radio/newer-uploaded-2000', '/radio/afw-2026-10-20', '/radio/older-uploaded-2099', '/radio/uncertain-date', '/radio/unknown-date']);
   } finally {
     for (const directory of directories) await rm(directory, { recursive: true, force: true });
@@ -127,9 +127,10 @@ test('Radio rows lead to a verified local episode and external listening, never 
   assert.deepEqual([...overview.querySelectorAll('.content-row h2')].map(el => el.textContent),
     ['A Friendly Wave', 'on FSR.live', 'Other Appearances']);
   assert.equal(overview.querySelectorAll('.empty-preview').length, 2);
-  const card = overview.querySelector('.content-row a');
+  const card = overview.querySelector('.content-row li > a');
   assert.equal(card.getAttribute('href'), '/radio/afw-2026-10-20');
   assert.ok(card.querySelector('img'));
+  assert.equal(card.parentElement.querySelector('.preview-link').getAttribute('href'), listeningUrl);
   const detail = await page(card.getAttribute('href'));
   assert.equal(detail.querySelector('main h1').textContent, 'Graham Van Pelt - AFW Live on CHIR FM - 10/20/26');
   assert.equal(detail.querySelectorAll('main header p').length, 1);
@@ -235,6 +236,14 @@ test('desktop and mobile navigation support the published keyboard journey', { t
       await tab.keyboard.press('Tab');
       await assertFocused(target);
     };
+    const tabThroughPlayer = async container => {
+      const player = container.locator('[data-mini-player]');
+      await player.waitFor({ state: 'visible' });
+      assert.ok(await player.getByRole('button', { name: 'Previous track', exact: true }).isDisabled());
+      for (const name of ['Play', 'Pause', 'Stop', 'Next track']) {
+        await tabTo(player.getByRole('button', { name, exact: true }));
+      }
+    };
     const assertFocusOutline = async target => {
       assert.equal(await target.evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
     };
@@ -267,11 +276,25 @@ test('desktop and mobile navigation support the published keyboard journey', { t
       }
       assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
-    const episodeLink = tab.locator('.content-row a');
+    const episodeLink = tab.locator('.content-row li > a');
+    const shortcut = tab.getByRole('link', { name: /^Open external link for / });
+    const shortcutOpacity = () => shortcut.evaluate(element => getComputedStyle(element).opacity);
+    assert.equal(await shortcut.count(), 1, 'the episode card has a Mixcloud shortcut');
+    assert.equal(await shortcutOpacity(), '0');
+    await episodeLink.locator('.content-preview').hover();
+    assert.equal(await shortcutOpacity(), '1');
+    assert.equal(await shortcut.getAttribute('href'), listeningUrl);
+    await tab.mouse.move(0, 0);
+    assert.equal(await shortcutOpacity(), '0');
     await home.focus();
     for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
+    await tabThroughPlayer(tab.locator('.header-actions'));
     await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(episodeLink);
+    await tabTo(shortcut);
+    assert.equal(await shortcutOpacity(), '1');
+    await tab.keyboard.press('Shift+Tab');
+    await assertFocused(episodeLink);
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
     assert.equal(await desktopRadio.getAttribute('aria-current'), 'page');
@@ -285,13 +308,15 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     const openMenu = tab.getByRole('button', { name: 'Open menu', exact: true });
     const drawer = tab.locator('#site-nav');
     const mobile = tab.getByRole('navigation', { name: 'Mobile navigation', exact: true });
-    const closeMenu = mobile.getByRole('button', { name: 'Close menu', exact: true });
+    const closeMenu = drawer.getByRole('button', { name: 'Close menu', exact: true });
+    const theme = tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ });
     const mobileRadio = namedLink(mobile, 'Radio');
     const isDrawerOpen = () => drawer.evaluate(element => element.matches(':popover-open'));
     const scrollLock = () => tab.evaluate(() => document.documentElement.style.overflow);
     assert.equal(await desktop.isVisible(), false);
     assert.equal(await mobile.isVisible(), false);
     await home.focus();
+    await tabTo(theme);
     await tabTo(openMenu);
     await assertFocusOutline(openMenu);
     await tab.keyboard.press('Enter');
@@ -302,15 +327,16 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     const mobileBoxes = await mobile.getByRole('link').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
     assert.equal(mobileBoxes.length, mobileLinks.length);
     assert.ok(mobileBoxes.every((y, index) => index === 0 || y > mobileBoxes[index - 1]));
-    await tabTo(closeMenu);
+    await assertFocused(closeMenu);
     for (const [name] of mobileLinks) await tabTo(namedLink(mobile, name));
+    await tabThroughPlayer(drawer);
     await tab.keyboard.press('Escape');
     assert.equal(await isDrawerOpen(), false);
     assert.equal(await scrollLock(), '');
     await assertFocused(openMenu);
 
     await tab.keyboard.press('Enter');
-    await tabTo(closeMenu);
+    await assertFocused(closeMenu);
     await tabTo(namedLink(mobile, 'Home'));
     await tabTo(namedLink(mobile, 'Music'));
     await tabTo(mobileRadio);
@@ -324,7 +350,6 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     const preview = await tab.locator('.content-preview').first().boundingBox();
     assert.ok(Math.abs(preview.width - preview.height) < 1);
     await openMenu.focus();
-    await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(episodeLink);
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
@@ -348,7 +373,7 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await panelTransform(), 'none');
     await native.getByRole('navigation', { name: 'Mobile navigation', exact: true }).getByRole('link', { name: 'Radio', exact: true }).click();
     await native.waitForURL('**/radio/');
-    await native.locator('.content-row a').click();
+    await native.locator('.content-row li > a').click();
     await native.waitForURL('**/radio/afw-2026-10-20');
     assert.equal(await native.getByRole('link', { name: 'Listen on Mixcloud', exact: true }).getAttribute('href'), listeningUrl);
   } finally {

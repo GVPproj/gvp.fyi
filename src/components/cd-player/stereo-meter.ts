@@ -1,5 +1,5 @@
 export function stereoMeter(audio: HTMLAudioElement) {
-  let banks: SVGGElement[] = [];
+  let bankPairs: SVGGElement[][] = [];
   let context: AudioContext | undefined;
   let channels: AnalyserNode[] = [];
   let timer: number | undefined;
@@ -11,17 +11,18 @@ export function stereoMeter(audio: HTMLAudioElement) {
   }
   function reset() {
     window.clearTimeout(timer);
-    banks.forEach(bank => paint(bank, 0));
+    bankPairs.forEach(pair => pair.forEach(bank => paint(bank, 0)));
   }
   function sample() {
     window.clearTimeout(timer);
-    if (audio.paused || banks.length !== 2 || !channels.length) return;
+    if (audio.paused || !bankPairs.length || !channels.length) return;
     channels.forEach((channel, i) => {
       channel.getFloatTimeDomainData(samples);
       let peak = 0;
       for (const value of samples) peak = Math.max(peak, Math.abs(value));
       const db = 20 * Math.log10(peak);
-      paint(banks[i], Math.min(30, Math.max(0, Math.ceil(30 + db))));
+      const count = Math.min(30, Math.max(0, Math.ceil(30 + db)));
+      bankPairs.forEach(pair => paint(pair[i], count));
     });
     timer = window.setTimeout(sample, reducedMotion.matches ? 250 : 50);
   }
@@ -30,9 +31,9 @@ export function stereoMeter(audio: HTMLAudioElement) {
   silent.forEach(event => audio.addEventListener(event, reset));
 
   return {
-    setBanks(next: SVGGElement[]) {
+    setBanks(next: SVGGElement[][]) {
       reset();
-      banks = next;
+      bankPairs = next.filter(pair => pair.length === 2);
       if (audio.paused) reset();
       else sample();
     },

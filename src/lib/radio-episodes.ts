@@ -15,6 +15,7 @@ export async function getRadioEpisodes() {
   return entries.map(({ data }) => ({
     ...data,
     href: `/radio/${data.slug}`,
+    externalHref: data.mixcloud,
     image: data.artwork,
     date: data.broadcast.status === 'verified' ? data.broadcast.date : undefined,
   })).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.id.localeCompare(b.id));
