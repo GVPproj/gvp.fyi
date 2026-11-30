@@ -49,6 +49,11 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   }
 
   @media (width >= 56rem) {
+    /* Let the centered main area extend all the way to the footer. */
+    :global(body):has(.home-playground) > :global(.site-footer) {
+      margin-top: 0;
+    }
+
     .home-playground {
       width: min(100%, 72rem);
       grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);

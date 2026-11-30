@@ -19,6 +19,7 @@ const paths = [
   '/radio/island-city-2021-05-28/',
   '/software/',
   '/software/colour-scheme-generator/',
+  '/webrings/',
 ];
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

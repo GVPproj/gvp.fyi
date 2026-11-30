@@ -1,0 +1,42 @@
+---
+import PixelBox from '../components/elements/PixelBox.astro';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Webrings" description="Explore webrings from gvp.fyi." collection>
+  <h1 class="collection-heading">Webrings</h1>
+
+  <nav aria-labelledby="a11y-webring-club">
+    <h2 id="a11y-webring-club">a11y-webring.club</h2>
+    <p>The <a rel="external" href="https://a11y-webring.club/">a11y-webring.club</a> connects personal websites about digital accessibility.</p>
+    <div class="ring-controls">
+      <PixelBox as="a" href="https://a11y-webring.club/prev" rel="external" referrerpolicy="strict-origin"><span aria-hidden="true">◀</span> Previous</PixelBox>
+      <PixelBox as="a" href="https://a11y-webring.club/random" rel="external" referrerpolicy="strict-origin" aria-label="Random website">Random</PixelBox>
+      <PixelBox as="a" href="https://a11y-webring.club/next" rel="external" referrerpolicy="strict-origin" aria-label="Next website">Next <span aria-hidden="true">▶</span></PixelBox>
+    </div>
+  </nav>
+</Layout>
+
+<style>
+  .ring-controls {
+    display: flex;
+    justify-content: center;
+    gap: .375rem;
+    margin-block: 1rem;
+  }
+
+  .ring-controls a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25em;
+    min-block-size: 2.75rem;
+    padding-inline: clamp(.375rem, 2vw, 1rem);
+    color: var(--colour-text-base);
+    text-decoration: none;
+  }
+
+  .ring-controls a:is(:hover, :focus-visible) {
+    border-color: var(--colour-accent);
+  }
+</style>

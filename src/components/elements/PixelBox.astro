@@ -1,7 +1,7 @@
 ---
 import type { HTMLTag, Polymorphic } from 'astro/types';
 
-type Props = Polymorphic<{ as: HTMLTag }>;
+type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }>;
 
 const { as: Tag = 'div', class: className, ...attributes } = Astro.props;
 ---

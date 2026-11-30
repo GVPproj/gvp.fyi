@@ -17,9 +17,14 @@
       <img src="/images/unbusy-day.png" alt="Unbusy Day" width="88" height="31" loading="lazy" />
     </a>
   </div>
-  <a class="accessibility-link" href="/accessibility/">
-    <img src="/images/a11y.avif" alt="Accessibility statement" width="88" height="31" loading="lazy" />
-  </a>
+  <div class="footer-badges footer-page-links">
+    <a href="/webrings/">
+      <img src="/images/heartland-acres-webring.gif" alt="Webrings" width="88" height="31" loading="lazy" />
+    </a>
+    <a href="/accessibility/">
+      <img src="/images/a11y.avif" alt="Accessibility statement" width="88" height="31" loading="lazy" />
+    </a>
+  </div>
 </footer>
 
 <div id="construction-worker" class="construction-worker" popover="manual">
@@ -41,7 +46,7 @@
     margin-top: 8rem;
   }
 
-  .accessibility-link {
+  .footer-page-links {
     margin-inline-start: auto;
   }
 
@@ -87,14 +92,12 @@
     image-rendering: pixelated;
   }
 
-  .footer-badges a,
-  .site-footer .accessibility-link {
+  .footer-badges a {
     --link-lift: 0px;
     display: flex;
   }
 
-  .footer-badges a::before,
-  .site-footer .accessibility-link::before {
+  .footer-badges a::before {
     display: none;
   }
 
