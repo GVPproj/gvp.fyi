@@ -11,6 +11,8 @@ export function stereoMeter(audio: HTMLAudioElement) {
   }
   function reset() {
     window.clearTimeout(timer);
+    timer = undefined;
+    document.removeEventListener('site-motion-change', sample);
     bankPairs.forEach(pair => pair.forEach(bank => paint(bank, 0)));
   }
   function sample() {
@@ -24,7 +26,10 @@ export function stereoMeter(audio: HTMLAudioElement) {
       const count = Math.min(30, Math.max(0, Math.ceil(30 + db)));
       bankPairs.forEach(pair => paint(pair[i], count));
     });
-    timer = window.setTimeout(sample, reducedMotion.matches ? 250 : 50);
+    const motion = document.documentElement.dataset.motion;
+    const reduced = motion === undefined ? reducedMotion.matches : motion === 'off';
+    if (timer === undefined) document.addEventListener('site-motion-change', sample);
+    timer = window.setTimeout(sample, reduced ? 250 : 50);
   }
   audio.addEventListener('playing', sample);
   const silent = ['pause', 'waiting', 'emptied', 'ended', 'error'];

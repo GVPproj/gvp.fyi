@@ -311,7 +311,7 @@ const padKeys = "qwerasdfzxcv";
         border-color: var(--nord6);
     }
     .pads button:not(:disabled):is(:active, [data-held]) {
-        transform: translateY(3px);
+        transform: var(--pad-press, translateY(3px));
         background: var(--nord6);
         box-shadow: inset 1px 2px 0 #0003;
         outline: 1px solid var(--rubber);
@@ -341,7 +341,7 @@ const padKeys = "qwerasdfzxcv";
             0 3px 0 #181e28;
     }
     .controls button:not(:disabled):active {
-        transform: translateY(2px);
+        transform: var(--pad-press, translateY(2px));
         box-shadow: inset 1px 1px 0 #0005;
     }
     .volume-fader {
@@ -475,8 +475,17 @@ const padKeys = "qwerasdfzxcv";
             opacity: 1;
         }
     }
+    :global(html[data-motion="off"]) #ambient-pad {
+        --pad-press: none;
+    }
+    :global(html[data-motion="off"]) .record[data-record-hint]:not(:disabled) .record-fill {
+        animation: none;
+    }
     @media (prefers-reduced-motion: reduce) {
-        .record[data-record-hint]:not(:disabled) .record-fill {
+        :global(html:not([data-motion])) #ambient-pad {
+            --pad-press: none;
+        }
+        :global(html:not([data-motion])) .record[data-record-hint]:not(:disabled) .record-fill {
             animation: none;
         }
     }

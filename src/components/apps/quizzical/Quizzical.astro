@@ -255,7 +255,10 @@
   .status:empty { margin: 0; }
   quizzical-app[aria-busy='true'] .status::after { content: ''; display: inline-block; width: 2rem; height: 2rem; border: 3px solid #bbc3dc; border-top-color: #293264; border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { quizzical-app[aria-busy='true'] .status::after { animation: none; } }
+  :global(html[data-motion="off"]) quizzical-app[aria-busy='true'] .status::after { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion])) quizzical-app[aria-busy='true'] .status::after { animation: none; }
+  }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   button {
     margin-top: 1rem;

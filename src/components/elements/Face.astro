@@ -35,20 +35,21 @@ const height = 340 * scale
 
   .face path {
     stroke-dasharray: 1 1;
-    stroke-dashoffset: 1;
-    animation: draw-face 4s ease-out forwards;
   }
 
-  @keyframes draw-face {
-    to {
-      stroke-dashoffset: 0;
+  :global(html[data-motion="on"]) .face path {
+    animation: draw-face 4s ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion])) .face path {
+      animation: draw-face 4s ease-out;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .face path {
-      animation: none;
-      stroke-dashoffset: 0;
+  @keyframes draw-face {
+    from {
+      stroke-dashoffset: 1;
     }
   }
 </style>

@@ -59,21 +59,21 @@ const d =
 
   .sig-animated path {
     stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    /* 2s ease-out matches framer-motion's default tween for this draw. */
-    animation: draw-sig 2s ease-out forwards;
   }
 
-  @keyframes draw-sig {
-    to {
-      stroke-dashoffset: 0;
+  :global(html[data-motion="on"]) .sig-animated path {
+    animation: draw-sig 2s ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion])) .sig-animated path {
+      animation: draw-sig 2s ease-out;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .sig-animated path {
-      animation: none;
-      stroke-dashoffset: 0;
+  @keyframes draw-sig {
+    from {
+      stroke-dashoffset: 1;
     }
   }
 </style>

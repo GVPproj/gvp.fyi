@@ -61,9 +61,17 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
        focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
     {hasTracks && <MiniPlayer />}
+    <button type="button" class="motion-toggle" data-motion-toggle>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges">
+        <path fill-rule="evenodd" d="M1 3h22v14H1z M3 5v10h18V5z" />
+        <path d="M10 17h4v2h4v2H6v-2h4z" />
+        <g class="pixels"><rect x="6" y="10" width="2" height="2" /><rect x="11" y="10" width="2" height="2" /><rect x="16" y="10" width="2" height="2" /></g>
+      </svg>
+      <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
+    </button>
     <button type="button" class="theme-toggle" data-theme-toggle>
-      <span class="theme-light-action"><PixelIcon name="sun" /><span class="sr-only">Switch to light theme</span></span>
-      <span class="theme-dark-action"><PixelIcon name="moon" /><span class="sr-only">Switch to dark theme</span></span>
+      <span class="theme-light-action"><PixelIcon name="sun" /><span class="toggle-label">Switch to light theme</span></span>
+      <span class="theme-dark-action"><PixelIcon name="moon" /><span class="toggle-label">Switch to dark theme</span></span>
     </button>
     <button type="button" popovertarget="site-nav" class="menu-toggle" aria-label="Open menu">
       <PixelMenu />
@@ -189,7 +197,9 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     .header-actions > :global([data-mini-player][inert]) { display: none; }
   }
 
+  .motion-toggle,
   .theme-toggle {
+    position: relative;
     display: grid;
     place-items: center;
     width: 2.75rem;
@@ -199,6 +209,27 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     background: transparent;
     color: var(--colour-text-base);
   }
+
+  .toggle-label {
+    position: absolute;
+    top: 100%;
+    width: max-content;
+    padding: .25rem .5rem;
+    background: var(--colour-text-base);
+    color: var(--colour-fill);
+    font: .875rem/1.5 var(--font-sans);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .theme-toggle .toggle-label { inset-inline-end: 0; }
+  button:is(:hover, :focus-visible) .toggle-label { opacity: 1; }
+  :global(:root:not([data-motion])) .motion-toggle,
+  :global(:root[data-motion='off']) .motion-off-action,
+  :global(:root[data-motion='on']) .motion-on-action { display: none; }
+  :global(:root[data-motion='on']) .pixels rect { animation: pixel-hop 1.8s steps(1) var(--delay, 0s) infinite; }
+  .pixels rect:nth-child(2) { --delay: .2s; }
+  .pixels rect:nth-child(3) { --delay: .4s; }
+  @keyframes pixel-hop { 20% { translate: 0 -2px; } 40% { translate: none; } }
 
   .theme-toggle > span {
     display: grid;
@@ -258,7 +289,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     border-radius: 0;
   }
 
-  :is(.home, nav a, .group-toggle, summary, .theme-toggle):is(.current, :hover, :focus-visible),
+  :is(.home, nav a, .group-toggle, summary, .motion-toggle, .theme-toggle):is(.current, :hover, :focus-visible),
   .nav-group:has(.dropdown:popover-open) > .group-toggle {
     background: var(--colour-highlight);
     color: var(--colour-fill);
@@ -484,14 +515,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     text-align: center;
   }
 
+  :global([data-motion='off']) :is(#site-nav, .drawer-panel),
+  :global([data-motion='off']) #site-nav::backdrop { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    header,
-    [popover],
-    [popover]::backdrop,
-    #site-nav,
-    .drawer-panel,
-    #site-nav::backdrop {
-      transition: none;
-    }
+    :global(:root:not([data-motion])) :is(#site-nav, .drawer-panel),
+    :global(:root:not([data-motion])) #site-nav::backdrop { transition: none; }
   }
 </style>

@@ -53,6 +53,8 @@ for (const track of tracks) {
   import { addTransportSounds } from '../scripts/cassette-transport-sounds';
 
   class MusicDeck extends HTMLElement {
+    private readonly systemMotion = matchMedia('(prefers-reduced-motion: no-preference)');
+    private syncCounterMotion?: () => void;
     private removeTransportSounds?: () => void;
     private deckScaleObserver?: ResizeObserver;
 
@@ -77,6 +79,7 @@ for (const track of tracks) {
       const audio = this.querySelector('audio')!;
       this.removeTransportSounds ??= addTransportSounds(this, audio);
       if (this.dataset.ready) {
+        this.watchMotion();
         this.observeDeckScale();
         return;
       }
@@ -89,7 +92,7 @@ for (const track of tracks) {
       const choices = this.querySelectorAll<HTMLButtonElement>('button[data-src]');
 
       const wheels = this.querySelectorAll<HTMLElement>('[data-wheel]');
-      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      let motionEnabled = false;
       let lastSecond = 0;
       let frame = 0;
       const updateCounter = () => {
@@ -104,7 +107,7 @@ for (const track of tracks) {
           }
           // The units drum turns continuously; higher drums engage during the last unit of a carry.
           const engaged = seconds % place === place - 1;
-          if (engaged || seconds !== lastSecond) {
+          if (motionEnabled && (engaged || seconds !== lastSecond)) {
             strip.style.setProperty('--roll', `${engaged ? -50 * (position - seconds) : 0}%`);
           }
         });
@@ -112,10 +115,20 @@ for (const track of tracks) {
           time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
           lastSecond = seconds;
         }
-        if (!frame && !audio.paused && this.isConnected && motion.matches) {
+        if (!frame && !audio.paused && this.isConnected && motionEnabled) {
           frame = requestAnimationFrame(() => { frame = 0; updateCounter(); });
         }
       };
+
+      this.syncCounterMotion = () => {
+        const motion = document.documentElement.dataset.motion;
+        motionEnabled = motion === undefined ? this.systemMotion.matches : motion === 'on';
+        cancelAnimationFrame(frame);
+        frame = 0;
+        lastSecond = -1; // Re-align all drums, even if playback is paused.
+        updateCounter();
+      };
+      this.watchMotion();
 
       const stop = () => {
         this.dataset.state = 'stopped';
@@ -169,7 +182,17 @@ for (const track of tracks) {
       this.dataset.ready = 'true';
       this.observeDeckScale();
     }
+    private watchMotion() {
+      const sync = this.syncCounterMotion!;
+      document.addEventListener('site-motion-change', sync);
+      this.systemMotion.addEventListener('change', sync);
+      sync();
+    }
     disconnectedCallback() {
+      if (this.syncCounterMotion) {
+        document.removeEventListener('site-motion-change', this.syncCounterMotion);
+        this.systemMotion.removeEventListener('change', this.syncCounterMotion);
+      }
       this.removeTransportSounds?.();
       this.removeTransportSounds = undefined;
       this.deckScaleObserver?.disconnect();

@@ -224,8 +224,10 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).viewTransitionName), 'root');
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName), 'none');
     await tab.emulateMedia({ reducedMotion: 'no-preference' });
+    await tab.locator('html[data-motion="on"]').waitFor();
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName), 'random-dissolve');
     await tab.emulateMedia({ reducedMotion: 'reduce' });
+    await tab.locator('html[data-motion="off"]').waitFor();
     assert.equal(await tab.locator('meta[name="astro-view-transitions-fallback"]').getAttribute('content'), 'swap');
     const home = tab.getByRole('link', { name: 'Go back to the homepage', exact: true });
     const desktop = tab.getByRole('navigation', { name: 'Main navigation', exact: true });
@@ -290,6 +292,8 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     await home.focus();
     for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
     await tabThroughPlayer(tab.locator('.header-actions'));
+    const motion = tab.getByRole('button', { name: /^Turn motion (on|off)$/ });
+    await tabTo(motion);
     await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(episodeLink);
     await tabTo(shortcut);
@@ -317,6 +321,7 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await desktop.isVisible(), false);
     assert.equal(await mobile.isVisible(), false);
     await home.focus();
+    await tabTo(motion);
     await tabTo(theme);
     await tabTo(openMenu);
     await assertFocusOutline(openMenu);

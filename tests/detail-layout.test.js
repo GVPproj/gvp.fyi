@@ -131,6 +131,36 @@ test('The navbar theme toggle follows system preference until overridden and rem
   }
 });
 
+test('motion follows the system until toggled, then stays off across navigation and reload', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await page.goto(`${origin}/`);
+    const turnOn = page.getByRole('button', { name: 'Turn motion on' });
+    const turnOff = page.getByRole('button', { name: 'Turn motion off' });
+    const animation = () => page.locator('.motion-toggle rect').first().evaluate(el => getComputedStyle(el).animationName);
+    await turnOn.waitFor();
+    assert.equal(await animation(), 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await turnOff.focus();
+    assert.notEqual(await animation(), 'none');
+    await page.keyboard.press('Space');
+    await turnOn.waitFor();
+    assert.equal(await animation(), 'none');
+    assert.equal(await page.locator('.home .sig path').first().evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.getByRole('button', { name: 'Under construction: toggle construction worker' }).click();
+    assert.equal(await page.locator('#construction-worker .still-frame').isVisible(), true);
+    assert.equal(await page.locator('#construction-worker .animated-frame').isVisible(), false);
+    await page.locator('.desktop').getByRole('link', { name: 'Radio', exact: true }).click();
+    await page.waitForURL('**/radio/');
+    await turnOn.waitFor();
+    await page.reload();
+    await turnOn.click();
+    assert.notEqual(await animation(), 'none');
+  } finally {
+    await page.close();
+  }
+});
+
 test('the pinned header and footer span the viewport while detail articles stay centered', async () => {
   const page = await browser.newPage();
   // No external embeds are needed to measure the local layout.
@@ -205,28 +235,30 @@ test('collection borders and artwork stay on the paper grid as cards wrap', asyn
   }
 });
 
-test('each row of footer badges starts at the header inset', async () => {
+test('the footer keeps page links on the right and hides extra badges on mobile', async () => {
   const page = await browser.newPage();
   try {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${origin}/`);
-      const { inset, gap, badges } = await page.evaluate(() => {
-        const row = document.querySelector('.footer-badges');
-        return {
-          inset: document.querySelector('.site-header .home').getBoundingClientRect().left,
-          gap: parseFloat(getComputedStyle(row).columnGap),
-          badges: Array.from(row.children, badge => {
-            const { left, right, top } = badge.getBoundingClientRect();
-            return { left, right, top };
-          }),
-        };
-      });
-      assert.equal(new Set(badges.map(badge => badge.top)).size, width === 390 ? 2 : 1);
-      for (const [i, badge] of badges.entries()) {
-        const previous = badges[i - 1];
-        assert.equal(badge.left, previous?.top === badge.top ? previous.right + gap : inset);
+      const extra = page.locator('.footer-extra-badges');
+      assert.equal(await extra.isVisible(), width === 1280);
+      if (width === 1280) {
+        assert.equal((await extra.boundingBox()).x, (await page.locator('.site-header .home').boundingBox()).x);
       }
+
+      const links = page.locator('.footer-page-links');
+      const webrings = await links.getByRole('link', { name: 'Webrings' }).boundingBox();
+      const rss = await links.getByRole('link', { name: 'RSS Feed' }).boundingBox();
+      const accessibility = await links.getByRole('link', { name: 'Accessibility statement' }).boundingBox();
+      const gap = await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap));
+      assert.equal(rss.x, webrings.x + webrings.width + gap);
+      assert.equal(rss.y, webrings.y);
+      assert.equal(accessibility.x, rss.x + rss.width + gap);
+      assert.equal(accessibility.y, rss.y);
+      const rightInset = await page.locator('.site-footer').evaluate(el =>
+        el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight));
+      assert.equal(accessibility.x + accessibility.width, rightInset);
     }
   } finally {
     await page.close();

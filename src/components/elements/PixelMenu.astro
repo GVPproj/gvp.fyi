@@ -38,8 +38,10 @@ const { open = false } = Astro.props
     12% { opacity: 1; }
     28%, 100% { transform: translateY(0); opacity: 1; }
   }
+  :global(html[data-motion="off"]) i { animation: none; }
+  :global(html[data-motion="off"]) .trow { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    i { animation: none; }
-    .trow { transition: none; }
+    :global(html:not([data-motion])) i { animation: none; }
+    :global(html:not([data-motion])) .trow { transition: none; }
   }
 </style>

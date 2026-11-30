@@ -119,9 +119,15 @@
   music-deck[data-state='paused'] [data-pause] {
     transform: translateY(3px); border-bottom-width: 3px; box-shadow: inset 1px 2px #0006;
   }
-  @media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='on'] & {
     .strip { transform: translateY(var(--roll, 0%)); }
     music-deck[data-state='playing'] .hub { animation: cassette-reel-wind 3s steps(48) infinite; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion]) & {
+      .strip { transform: translateY(var(--roll, 0%)); }
+      music-deck[data-state='playing'] .hub { animation: cassette-reel-wind 3s steps(48) infinite; }
+    }
   }
 }
 
