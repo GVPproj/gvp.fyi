@@ -1,5 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
+
+const audits = [
+  { key: 'performance', label: 'Performance' },
+  { key: 'accessibility', label: 'Accessibility' },
+  { key: 'best-practices', label: 'Best practices' },
+  { key: 'seo', label: 'SEO' },
+  { key: 'axe', label: 'axe violations' },
+  { key: 'cwv', label: 'Core Web Vitals' },
+];
 ---
 
 <Layout title="Accessibility statement" description="How I check accessibility on gvp.fyi and how to report a barrier." collection>
@@ -12,6 +21,15 @@ import Layout from '../layouts/Layout.astro';
 
     <h2>If something gets in your way</h2>
     <p>Please <a href="https://github.com/GVPproj/gvp.fyi/issues/new">report an accessibility problem on GitHub</a>.</p>
+
+    <dl id="homepage-audit" class="audit-results" aria-label="Homepage build audit">
+      {audits.map(({ key, label }) => (
+        <div>
+          <dt>{label}</dt>
+          <dd class="audit-badge unmeasured" data-audit={key}><span aria-hidden="true">—</span><span class="sr-only">Not measured</span></dd>
+        </div>
+      ))}
+    </dl>
   </div>
 </Layout>
 
@@ -27,5 +45,50 @@ import Layout from '../layouts/Layout.astro';
     margin-block: 1.5em 0.25em;
     color: var(--color-foreground);
     font-size: 1.25em;
+  }
+
+  .audit-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 1rem 0.5rem;
+    margin-block-start: 3rem;
+    text-align: center;
+  }
+
+  .audit-results > div {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.25rem;
+  }
+
+  .audit-badge {
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 3.5rem;
+    aspect-ratio: 1;
+    margin: 0;
+    border: 0.25rem solid var(--color-accent);
+    border-radius: 50%;
+    font-size: 1.25rem;
+  }
+
+  .scored {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--color-background), var(--color-background)) padding-box,
+      conic-gradient(var(--color-accent) var(--score), var(--nord4) 0) border-box;
+  }
+
+  .unmeasured {
+    border-color: var(--nord4);
+  }
+
+  @media (forced-colors: active) {
+    .audit-badge {
+      border-color: CanvasText;
+    }
   }
 </style>
