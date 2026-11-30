@@ -1,0 +1,36 @@
+<!-- Branch-only home preview: compare the header deck, the full rack and the original site type. -->
+<nav aria-label="Header mockup variations" data-mockup-switcher hidden>
+  <a data-prev aria-label="Previous variation">←</a>
+  <span></span>
+  <a data-next aria-label="Next variation">→</a>
+</nav>
+<script>
+  const variants = ['header', 'rack', 'pixel'] as const;
+  const labels = ['Header deck', 'Full rack', 'Header deck · Gohu'];
+  document.addEventListener('astro:page-load', () => {
+    const nav = document.querySelector<HTMLElement>('[data-mockup-switcher]');
+    if (!nav) return;
+    const url = new URL(location.href);
+    const i = variants.findIndex(key => key === url.searchParams.get('variant'));
+    if (i < 0) return;
+    nav.toggleAttribute('data-pixel', variants[i] === 'pixel');
+    nav.hidden = false;
+    nav.querySelector('span')!.textContent = labels[i];
+    for (const [step, selector] of [[-1, '[data-prev]'], [1, '[data-next]']] as const) {
+      url.searchParams.set('variant', variants[(i + step + variants.length) % variants.length]);
+      nav.querySelector<HTMLAnchorElement>(selector)!.href = url.href;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || !(event.target instanceof Element) || event.target.closest('input,textarea,select,[contenteditable]')) return;
+    const direction = event.key === 'ArrowLeft' ? 'prev' : event.key === 'ArrowRight' ? 'next' : null;
+    if (!direction) return;
+    const link = document.querySelector<HTMLAnchorElement>(`[data-mockup-switcher]:not([hidden]) [data-${direction}]`);
+    if (link) { event.preventDefault(); link.click(); }
+  });
+</script>
+<style>
+  nav:not([hidden]) { position: fixed; z-index: 11; inset: auto auto 3.5rem 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .6rem; padding: .15rem .35rem; border-radius: 2rem; background: var(--colour-text-base); color: var(--colour-fill); white-space: nowrap; font: 500 .875rem/1.3 system-ui,sans-serif; }
+  a { padding: .45rem; color: inherit; text-decoration: none; }
+  :global(body:has([data-mockup-switcher][data-pixel])) { --font-sans: 'Gohu', monospace; }
+</style>

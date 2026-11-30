@@ -45,7 +45,13 @@ const { tracks } = Astro.props;
       const tracks = [...deck.querySelectorAll<HTMLAnchorElement>('[data-fallback] a')]
         .map(link => ({ title: link.text, src: link.href }));
       playback ??= createPlayback(host, tracks);
-      mountRack(deck, playback);
+      const variant = new URLSearchParams(location.search).get('variant');
+      if (import.meta.env.DEV && (variant === 'header' || variant === 'pixel')) {
+        deck.hidden = true;
+        mountMini(playback);
+      } else {
+        mountRack(deck, playback);
+      }
     } else if (playback?.hasStarted()) {
       mountMini(playback);
     }
@@ -105,27 +111,13 @@ const { tracks } = Astro.props;
 
   function mountMini(player: ReturnType<typeof createPlayback>) {
     const mini = document.querySelector<HTMLElement>('[data-mini-player]')!;
-    const drawer = mini.closest<HTMLElement>('#site-nav')!;
-    const panel = mini.parentElement!;
-    const header = drawer.closest('header')!;
     const banks = [...mini.querySelectorAll<SVGGElement>('[data-meter-bank]')];
     const title = mini.querySelector('[data-mini-title]')!;
-    const desktop = matchMedia('(min-width: 48rem)');
     const controller = new AbortController();
     const { signal } = controller;
 
-    function updateMeter() {
-      player.setBanks(desktop.matches || drawer.matches(':popover-open') ? banks : []);
-    }
-    function place() {
-      if (desktop.matches) header.append(mini);
-      else panel.prepend(mini);
-      updateMeter();
-    }
     mini.hidden = false;
-    place();
-    desktop.addEventListener('change', place, { signal });
-    drawer.addEventListener('toggle', updateMeter, { signal });
+    player.setBanks(banks);
     bindTransport(mini, player, signal);
     player.observe(() => {
       const track = player.snapshot();

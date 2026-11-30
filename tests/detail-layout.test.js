@@ -131,7 +131,7 @@ test('The navbar theme toggle follows system preference until overridden and rem
   }
 });
 
-test('detail articles fill the header/footer column without overflowing mobile', async () => {
+test('the pinned header spans the viewport while detail articles and footer content stay centered', async () => {
   const page = await browser.newPage();
   // No external embeds are needed to measure the local layout.
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -141,20 +141,25 @@ test('detail articles fill the header/footer column without overflowing mobile',
       for (const path of ['/likes/john-heward/', '/music/the-lookout/', '/software/tipbox/', '/radio/afw-2026-10-20/', '/blog/the-agent-shepherd/']) {
         await page.goto(`${origin}${path}`);
         await page.evaluate(() => document.fonts.ready);
-        const boxes = await page.locator('.site-header, main article, .site-footer').evaluateAll(elements => elements.map(element => {
+        const boxes = await page.locator('.site-header, main article, .footer-content').evaluateAll(elements => elements.map(element => {
           const { x, width } = element.getBoundingClientRect();
           return { x, width };
         }));
         assert.equal(boxes.length, 3, path);
         const [header, article, footer] = boxes;
-        if (width >= 768) {
-          for (const reference of [header, footer]) {
-            assert.ok(Math.abs(article.x - reference.x) < 1, `${path} at ${width}: left edge ${article.x} != ${reference.x}`);
-            assert.ok(Math.abs(article.width - reference.width) < 1, `${path} at ${width}: width ${article.width} != ${reference.width}`);
-          }
-        } else {
-          assert.ok(article.x >= 0 && article.x + article.width <= width, `${path}: mobile overflow`);
-          assert.ok(Math.abs(article.width - (width - 48)) < 1, `${path}: preserve mobile gutters`);
+        // The root layout box excludes the reserved scrollbar gutter.
+        const layoutWidth = await page.locator('html').evaluate(el => el.getBoundingClientRect().width);
+        assert.equal(header.x, 0, path);
+        assert.equal(header.width, layoutWidth, path);
+        const columnWidth = Math.min(672, layoutWidth - 48);
+        for (const box of [article, footer]) {
+          assert.ok(Math.abs(box.width - columnWidth) < 1, `${path} at ${width}: column width ${box.width}`);
+          assert.ok(Math.abs(box.x - (layoutWidth - columnWidth) / 2) < 1, `${path} at ${width}: column not centered`);
+        }
+        if (path === '/blog/the-agent-shepherd/') {
+          await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+          assert.ok(await page.evaluate(() => window.scrollY > 0));
+          assert.equal((await page.locator('.site-header').boundingBox()).y, 0, `header stays pinned at ${width}px`);
         }
       }
     }
@@ -253,14 +258,23 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await card.click();
     await page.waitForURL(`${origin}${href}`);
     assert.equal(await page.locator('.post-body music-deck').count(), 0);
-    const drawer = page.getByRole('navigation', { name: 'Mobile navigation' });
-    const openDrawer = async () => {
-      await page.getByRole('button', { name: 'Open menu' }).click();
-      await drawer.locator('[data-mini-player]').waitFor({ state: 'visible' });
+    const assertHeaderPlayer = async () => {
+      const header = page.locator('.site-header');
+      await header.locator('[data-mini-player]').waitFor({ state: 'visible' });
       assert.equal(await mini.count(), 1);
+      const bar = await header.boundingBox();
+      const player = await mini.boundingBox();
+      assert.ok(player.x >= bar.x && player.x + player.width <= bar.x + bar.width);
+      assert.ok(player.y >= bar.y && player.y + player.height <= bar.y + bar.height);
+      const meter = await mini.getByRole('img', { name: /stereo playback peak meter/i }).boundingBox();
+      assert.ok(meter && meter.width > 0 && meter.height > 0, 'stereo meter is visible');
+      for (const button of await mini.getByRole('button').all()) {
+        const box = await button.boundingBox();
+        assert.ok(box.x + box.width <= meter.x + 1, 'meter sits right of controls');
+        assert.ok(box.y < meter.y + meter.height && meter.y < box.y + box.height, 'meter shares the controls row');
+      }
     };
-    assert.ok(await mini.isHidden());
-    await openDrawer();
+    await assertHeaderPlayer();
     assert.ok(await audio.evaluate((el, original) => el === original, originalAudio));
     await waitForTrack(selected);
     const key = name => mini.getByRole('button', { name, exact: true });
@@ -276,36 +290,10 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await waitForTrack(firstSrc);
     await key('Next track').click();
     await waitForTrack(selected);
-    await drawer.getByRole('button', { name: 'Close menu' }).click();
-    await mini.waitFor({ state: 'hidden' });
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await mini.waitFor({ state: 'visible' });
-    assert.equal(await mini.count(), 1);
+    await assertHeaderPlayer();
     await waitForTrack(selected);
-    const headerBox = await page.locator('.site-header').boundingBox();
-    const miniBox = await mini.boundingBox();
-    // The player must not move the existing header out of its article column.
-    const withoutPlayer = await mini.evaluate(el => {
-      el.hidden = true;
-      const rect = el.closest('header').getBoundingClientRect();
-      el.hidden = false;
-      return { x: rect.x, width: rect.width };
-    });
-    assert.deepEqual(withoutPlayer, { x: headerBox.x, width: headerBox.width });
-    const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
-    assert.ok(miniBox.x >= 0 && miniBox.x + miniBox.width <= pageWidth, 'mini fits in viewport');
-    const gap = Math.max(miniBox.x - (headerBox.x + headerBox.width), headerBox.x - (miniBox.x + miniBox.width));
-    assert.ok(gap >= 0 && gap <= 32, `mini should sit beside the header without overlap (gap: ${gap}px)`);
-    assert.ok(Math.abs(miniBox.y - headerBox.y) <= 8, 'mini aligns with header top');
-    assert.ok(Math.abs(miniBox.height - headerBox.height) <= 12, 'mini is about header height');
-
-    const meter = mini.getByRole('img', { name: /stereo playback peak meter/i });
-    const meterBox = await meter.boundingBox();
-    assert.ok(meterBox && meterBox.height > 0, 'stereo meter is visible');
-    for (const button of await mini.getByRole('button').all()) {
-      assert.ok(meterBox.y + meterBox.height <= (await button.boundingBox()).y + 1, 'meter sits above controls');
-    }
     const waitForLevels = playing => page.waitForFunction(playing => {
       const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank]');
       return banks.length === 2 && [...banks].every(bank => {
@@ -320,8 +308,7 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     await waitForTrack(selected);
 
     await page.setViewportSize({ width: 320, height: 740 });
-    await mini.waitFor({ state: 'hidden' });
-    await openDrawer();
+    await assertHeaderPlayer();
     await waitForTrack(selected);
     await key('Pause').click();
     const position = await audio.evaluate(el => el.currentTime);

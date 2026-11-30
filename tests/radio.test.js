@@ -257,15 +257,14 @@ test('desktop and mobile navigation support the published keyboard journey', { t
       }));
       assert.equal(boxes.length, desktopLinks.length);
       const header = await tab.locator('.site-header').boundingBox();
-      const footer = await tab.locator('.footer-content').boundingBox();
+      assert.equal(header.x, 0);
+      assert.equal(header.width, await tab.locator('html').evaluate(el => el.getBoundingClientRect().width));
       for (const [index, box] of boxes.entries()) {
         assert.ok(box.width > 0 && box.height > 0);
         assert.ok(Math.abs(box.top - boxes[0].top) < 1, `desktop links share one row at ${width}px`);
         assert.ok(index === 0 || box.left >= boxes[index - 1].right, `desktop links do not overlap at ${width}px`);
         assert.ok(box.left >= header.x && box.right <= header.x + header.width, `desktop links fit inside the header at ${width}px`);
       }
-      assert.ok(Math.abs(header.x - footer.x) < 1);
-      assert.ok(Math.abs(header.width - footer.width) < 1);
       assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
     const episodeLink = tab.locator('.content-row a');
@@ -293,7 +292,6 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await desktop.isVisible(), false);
     assert.equal(await mobile.isVisible(), false);
     await home.focus();
-    await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(openMenu);
     await assertFocusOutline(openMenu);
     await tab.keyboard.press('Enter');
@@ -326,6 +324,7 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     const preview = await tab.locator('.content-preview').first().boundingBox();
     assert.ok(Math.abs(preview.width - preview.height) < 1);
     await openMenu.focus();
+    await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(episodeLink);
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');

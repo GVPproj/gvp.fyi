@@ -70,7 +70,6 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="preload" href="/fonts/gohu-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
     <ClientRouter fallback="swap" />
   </head>
@@ -93,17 +92,10 @@ const imageAlt = 'A fully drawn one-line portrait of Graham Van Pelt beside gvp.
   }
 
   @media (width >= 48rem) {
-    :global(body:has(main.collection-page) .site-header) {
-      margin-block-end: var(--nav-player-clearance, 0);
-    }
-
     main.header-aligned {
       grid-column: 2;
       min-width: 0;
-      max-width: calc(100% - 3rem);
       padding-inline: 0;
-      /* Let the header, not the content's intrinsic width, size this column. */
-      contain: inline-size;
     }
   }
 </style>

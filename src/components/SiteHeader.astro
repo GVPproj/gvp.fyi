@@ -58,12 +58,13 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
        come free, and the menu works before JS loads. Accepted tradeoff: no
        focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
+    <button type="button" popovertarget="site-nav" class="menu-toggle" aria-label="Open menu">
+      <PixelMenu />
+    </button>
+    <MiniPlayer />
     <button type="button" class="theme-toggle" data-theme-toggle>
       <span class="theme-light-action"><ThemeIcon name="sun" /><span class="sr-only">Switch to light theme</span></span>
       <span class="theme-dark-action"><ThemeIcon name="moon" /><span class="sr-only">Switch to dark theme</span></span>
-    </button>
-    <button type="button" popovertarget="site-nav" class="menu-toggle" aria-label="Open menu">
-      <PixelMenu />
     </button>
   </div>
 
@@ -71,7 +72,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   <nav popover id="site-nav" aria-label="Mobile navigation">
     <button type="button" popovertarget="site-nav" popovertargetaction="hide" class="menu-close" aria-label="Close menu"><PixelMenu open /></button>
     <div class="drawer-panel">
-    <MiniPlayer />
     <ul>
       <li>
         <a href="/" class:list={{ current: path === '/' }} aria-current={path === '/' ? 'page' : undefined}>
@@ -146,15 +146,29 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   header {
     display: flex;
     width: 100%;
-    justify-content: space-between;
-    padding: 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    align-items: center;
+    gap: clamp(.5rem, 2vw, 1.5rem);
+    padding: .125rem clamp(.5rem, 2vw, 1.5rem);
+    border-bottom: 1px solid var(--ink-700);
+    background: var(--colour-fill);
   }
 
   .header-actions {
     display: flex;
-    flex: none;
+    flex: 1;
     align-items: center;
     gap: 0.25rem;
+  }
+
+  .header-actions > :global([data-mini-player]) {
+    margin-inline-start: auto;
+  }
+
+  .header-actions > :global([data-mini-player][hidden]) + .theme-toggle {
+    margin-inline-start: auto;
   }
 
   .theme-toggle {
@@ -178,81 +192,35 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     display: none;
   }
 
-  @media (width < 48rem) {
-    .header-actions {
-      margin-inline-end: -0.5rem;
-    }
+  @media (24rem <= width < 27rem) {
+    header:has(:global([data-mini-player]:not([hidden]))) .home { width: 3.75rem; }
+  }
 
-    header {
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 10;
-      height: 5.5rem;
-      border-bottom: 1px solid var(--ink-700);
-      background: color-mix(in srgb, var(--colour-fill) 80%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+  @media (width < 24rem) {
+    header:has(:global([data-mini-player]:not([hidden]))) .header-actions {
+      display: contents;
     }
-
-    :global(body) {
-      padding-top: 5.5rem;
+    header:has(:global([data-mini-player]:not([hidden]))) {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      row-gap: 0;
     }
-
-    header :global(.sig) {
-      width: 8rem;
-      height: auto;
-    }
-
-    header .home:is(.current, :hover, :focus-visible) {
-      background: transparent;
-      color: var(--colour-text-base);
-    }
+    .menu-toggle { justify-self: start; }
+    .theme-toggle { grid-column: 3; grid-row: 1; }
+    header :global([data-mini-player]) { grid-column: 1 / -1; justify-self: end; }
   }
 
   .home {
     display: flex;
     align-items: center;
-    padding: 0.25rem 0.75rem;
-    /* Keep the signature and mobile menu button aligned with the page gutter. */
-    margin: -0.25rem -0.75rem;
+    width: clamp(5rem, 12vw, 8rem);
+    padding: .25rem;
     color: var(--colour-text-base);
   }
 
-  /* Desktop: a sticky, frosted bar. It must be a direct child of <body>
-     (the scroll container) for `position: sticky` to work — any wrapper
-     would become its containing block and it would never stick. */
-  @media (width >= 48rem) {
-    header {
-      position: sticky;
-      top: 1rem;
-      z-index: 10;
-      width: fit-content;
-      max-width: calc(100% - 3rem);
-      min-width: 0;
-      align-items: center;
-      gap: 0.25rem;
-      margin-block: 1rem var(--nav-player-clearance, 2.5rem);
-      padding: 0.5rem;
-      border: 1px solid var(--ink-700);
-      border-radius: 0;
-      background-color: color-mix(in srgb, var(--colour-fill) 80%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--colour-shadow) 30%, transparent);
-    }
-
-    .home {
-      flex: 0 1 11.5rem;
-      width: 11.5rem;
-      min-width: 0;
-      height: 3rem;
-      margin: 0;
-    }
-
-    header :global(.sig) {
-      width: 100%;
-      height: auto;
-    }
+  header :global(.sig) {
+    width: 100%;
+    height: auto;
   }
 
   nav ul {
@@ -304,7 +272,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   .desktop > ul > li > :is(a, .group-toggle, .disabled) {
-    padding: 0.625rem 0.75rem;
+    padding: 0.375rem 0.5rem;
   }
 
   .desktop > ul {
@@ -313,8 +281,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     gap: 0.25rem;
     white-space: nowrap;
     font-family: var(--font-sans);
-    font-size: 1.25rem;
-    line-height: 1.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
     font-weight: 500;
   }
 
@@ -329,9 +297,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     }
   }
 
-  @media (48rem <= width < 78rem) {
-    header:has([data-mini-player]:not([hidden])) { --nav-player-clearance: 5rem; }
-  }
 
   .group-toggle,
   summary {
@@ -360,7 +325,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   .dropdown {
     /* Centered below the bar on browsers without CSS anchor positioning. */
     position: fixed;
-    inset: 6rem 1rem auto;
+    inset: 3rem 1rem auto;
     width: max-content;
     min-width: 10rem;
     margin: 0 auto;
@@ -378,7 +343,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       inset: auto;
       top: anchor(bottom);
       right: anchor(right);
-      margin: 1.5rem 0 0;
+      margin: .375rem 0 0;
       position-try-fallbacks: flip-inline;
     }
   }
@@ -391,8 +356,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   .menu-close {
     position: fixed;
-    /* Match the invoker's center in the mobile header. */
-    top: 2.75rem;
+    top: 1.5rem;
     transform: translateY(-50%);
     right: 1rem;
     z-index: 10;
