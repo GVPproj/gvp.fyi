@@ -27,9 +27,7 @@ export async function createBuildFixture(prefix, environment = {}) {
       mode: constants.COPYFILE_FICLONE,
       filter: source => !caches.has(source),
     });
-    for (const assets of ['public', 'PP Neue Montreal - Free for Personal Use v3.0']) {
-      await symlink(join(repository, assets), join(directory, assets), 'dir');
-    }
+    await symlink(join(repository, 'public'), join(directory, 'public'), 'dir');
     return {
       directory,
       build: () => exec(process.execPath, [join(directory, 'node_modules/astro/bin/astro.mjs'), 'build'], {

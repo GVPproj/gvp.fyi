@@ -1,36 +1,4 @@
 @font-face {
-  font-family: 'PP Neue Montreal';
-  src: url('../../PP Neue Montreal - Free for Personal Use v3.0/otf/PPNeueMontreal-Regular.otf') format('opentype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PP Neue Montreal';
-  src: url('../../PP Neue Montreal - Free for Personal Use v3.0/otf/PPNeueMontreal-Italic.otf') format('opentype');
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PP Neue Montreal';
-  src: url('../../PP Neue Montreal - Free for Personal Use v3.0/otf/PPNeueMontreal-Semibold.otf') format('opentype');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PP Neue Montreal';
-  src: url('../../PP Neue Montreal - Free for Personal Use v3.0/otf/PPNeueMontreal-SemiboldItalic.otf') format('opentype');
-  font-style: italic;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Gohu';
   src: url('/fonts/gohu-400-latin.woff2') format('woff2');
   font-style: normal;
@@ -64,7 +32,7 @@
   --color-accent: var(--nord8);
 
   /* Shared navigation tokens. */
-  --font-sans: 'PP Neue Montreal', system-ui, sans-serif;
+  --font-sans: 'General Sans', system-ui, sans-serif;
   --colour-fill: var(--color-background);
   --colour-fill-muted: var(--nord1);
   --colour-text-base: var(--color-foreground);
@@ -190,6 +158,7 @@ body {
   min-height: 100svh;
   margin: 0;
   font-family: var(--font-sans);
+  font-weight: 400;
   font-size: 1rem;
   line-height: 1.7;
   font-synthesis: none;
@@ -232,6 +201,11 @@ p {
 
 h1 {
   font-size: 28px;
+  font-weight: 300;
+}
+
+:where(main) :is(h2, h3, strong) {
+  font-weight: 600;
 }
 
 .sr-only {
