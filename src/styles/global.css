@@ -33,6 +33,7 @@
   --color-accent: var(--nord8);
 
   /* Shared navigation tokens. */
+  --navigation-timing: 265ms ease-out;
   --font-sans: 'Gohu', ui-monospace, monospace;
   --colour-fill: var(--color-background);
   --colour-fill-muted: var(--nord1);
@@ -93,7 +94,7 @@
 @supports (mask-composite: intersect) {
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion])::view-transition-new(root) {
-      animation: random-dissolve 350ms linear both;
+      animation: random-dissolve var(--navigation-timing) both;
       mask: var(--dissolve-mask);
       mask-composite: intersect;
     }
@@ -101,7 +102,7 @@
 
   :root[data-motion='on']::view-transition-new(root) {
     /* Astro's OS-level reduced-motion rule uses !important. */
-    animation: random-dissolve 350ms linear both !important;
+    animation: random-dissolve var(--navigation-timing) both !important;
     mask: var(--dissolve-mask);
     mask-composite: intersect;
   }

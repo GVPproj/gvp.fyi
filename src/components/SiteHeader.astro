@@ -24,37 +24,39 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 ---
 
 <header class="site-header" transition:name="site-header" transition:animate="none">
-  <a
-    href="/"
-    aria-label="Go back to the homepage"
-    aria-current={path === '/' ? 'page' : undefined}
-    class="home"
-  >
-    <Sig />
-  </a>
+  <div class="nav-row">
+    <a
+      href="/"
+      aria-label="Go back to the homepage"
+      aria-current={path === '/' ? 'page' : undefined}
+      class="home"
+    >
+      <Sig />
+    </a>
 
-  <nav class="desktop" aria-label="Main navigation">
-    <ul>
-      {navigation.map((group) => group.children ? (
-        <li class="nav-group" style={`anchor-name: --${group.id}`}>
-          <button type="button" class:list={['group-toggle', { current: group.current }]} popovertarget={`${group.id}-menu`}>
-            {group.label}
-          </button>
-          <div id={`${group.id}-menu`} class="dropdown" popover style={`position-anchor: --${group.id}`}>
-            <ul>
-              {group.children.map((child) => (
-                <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
-              ))}
-            </ul>
-          </div>
-        </li>
-      ) : group.disabled ? (
-        <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
-      ) : (
-        <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}>{group.label}</a></li>
-      ))}
-    </ul>
-  </nav>
+    <nav class="desktop" aria-label="Main navigation">
+      <ul>
+        {navigation.map((group) => group.children ? (
+          <li class="nav-group" style={`anchor-name: --${group.id}`}>
+            <button type="button" class:list={['group-toggle', { current: group.current }]} popovertarget={`${group.id}-menu`}>
+              {group.label}
+            </button>
+            <div id={`${group.id}-menu`} class="dropdown" popover style={`position-anchor: --${group.id}`}>
+              <ul>
+                {group.children.map((child) => (
+                  <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ) : group.disabled ? (
+          <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
+        ) : (
+          <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}>{group.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
 
   <!-- Native popover: light-dismiss, Escape, top layer and the ARIA wiring
        come free, and the menu works before JS loads. Accepted tradeoff: no
@@ -112,6 +114,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 </header>
 
 <script>
+  import '../scripts/nav-highlight'
+
   // View transitions snapshot the top layer separately from the page root, so
   // a menu left open during navigation would hang over the outgoing frame and
   // pop out of existence at the swap. Closing it here instead lets the exit
@@ -298,6 +302,38 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   .desktop {
     display: none;
     align-self: center;
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Hover and focus use the instant link styles above. Only a route swap slides. */
+  @media (width >= 48rem) {
+    :global(:root[data-motion='on']) .nav-row[data-nav-arriving]::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+      inset: 0 auto 0 var(--nav-left);
+      width: var(--nav-width);
+      transform-origin: left center;
+      background: var(--colour-highlight);
+      animation: nav-arrival var(--navigation-timing) both;
+    }
+
+    :global(:root[data-motion='on']) .nav-row[data-nav-arriving] :is(.home[aria-current='page'], .desktop > ul > li > .current) {
+      background: transparent;
+    }
+  }
+
+  @keyframes nav-arrival {
+    from { transform: translateX(var(--nav-from-x)) scaleX(var(--nav-from-scale)); }
+    to { transform: none; }
   }
 
   .disabled {
