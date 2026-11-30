@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core';
 // Exercise each index and a representative entry from each detail template.
 const paths = [
   '/',
+  '/accessibility/',
   '/blog/',
   '/blog/the-animated-face/',
   '/likes/',

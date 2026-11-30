@@ -17,6 +17,9 @@
       <img src="/images/unbusy-day.png" alt="Unbusy Day" width="88" height="31" loading="lazy" />
     </a>
   </div>
+  <a class="accessibility-link" href="/accessibility/">
+    <img src="/images/a11y.avif" alt="Accessibility statement" width="88" height="31" loading="lazy" />
+  </a>
 </footer>
 
 <div id="construction-worker" class="construction-worker" popover="manual">
@@ -28,10 +31,18 @@
 
 <style>
   .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
     width: 100%;
     padding-block: 2px max(2px, env(safe-area-inset-bottom));
     padding-inline: var(--site-bar-inline-padding);
     margin-top: 8rem;
+  }
+
+  .accessibility-link {
+    margin-inline-start: auto;
   }
 
   .footer-badges {
@@ -76,12 +87,14 @@
     image-rendering: pixelated;
   }
 
-  .footer-badges a {
+  .footer-badges a,
+  .site-footer .accessibility-link {
     --link-lift: 0px;
     display: flex;
   }
 
-  .footer-badges a::before {
+  .footer-badges a::before,
+  .site-footer .accessibility-link::before {
     display: none;
   }
 

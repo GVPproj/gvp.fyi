@@ -1,0 +1,31 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Accessibility statement" description="How I check accessibility on gvp.fyi and how to report a barrier." collection>
+  <h1 class="collection-heading">Accessibility statement</h1>
+  <div class="statement-copy">
+    <p>Accessibility shapes how I build things. On this site, that means readability and ease of interaction so that I can share the things I love with everyone.</p>
+
+    <h2>What I check</h2>
+    <p>I test new features by hand and with axe-core automation as I build this site. I do my best to wander through the site to check that older features still work as intended. I aim for WCAG 2.2 Level AA, but what matters most is whether you can enjoy the site without impediment.</p>
+
+    <h2>If something gets in your way</h2>
+    <p>Please <a href="https://github.com/GVPproj/gvp.fyi/issues/new">report an accessibility problem on GitHub</a>. A link to the page and a short description of what you were trying to do are enough. If it helps explain the problem, you can also mention your browser or assistive technology.</p>
+  </div>
+</Layout>
+
+<style>
+  .statement-copy {
+    width: 100%;
+    max-width: var(--reading-column-width);
+    text-align: start;
+    line-height: 1.5;
+  }
+
+  h2 {
+    margin-block: 1.5em 0.25em;
+    color: var(--color-foreground);
+    font-size: 1.25em;
+  }
+</style>

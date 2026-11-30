@@ -205,6 +205,7 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  --reading-column-width: calc(58 * var(--grid-cell));
   --page-gutter: calc(3 * var(--grid-cell));
   --available-width: calc(100% - 2 * var(--page-gutter));
   gap: calc(3 * var(--grid-cell));
@@ -229,6 +230,17 @@ h1 {
   font-size: 28px;
 }
 
+main h1 {
+  text-align: center;
+}
+
+.collection-heading {
+  margin-block: 0.83em;
+  color: var(--color-foreground);
+  font-size: 1.5em;
+  font-weight: bold;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -241,7 +253,7 @@ h1 {
 }
 
 /* Counter-translate the shadow so it stays grounded as the link lifts. */
-:is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary) {
+:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary) {
   --link-lift: 2px;
   position: relative;
   isolation: isolate;
@@ -252,7 +264,7 @@ a {
   display: inline-block;
 }
 
-:is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary)::before {
+:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -267,33 +279,33 @@ a {
   transition: translate 180ms ease-out, opacity 180ms ease-out;
 }
 
-:is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary):focus-visible {
+:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):focus-visible {
   translate: 0 calc(-1 * var(--link-lift));
 }
 
-:is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary):focus-visible::before {
+:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):focus-visible::before {
   opacity: 1;
   translate: 0 var(--link-lift);
 }
 
 @media (hover: hover) {
-  :is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary):hover {
+  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):hover {
     translate: 0 calc(-1 * var(--link-lift));
   }
 
-  :is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary):hover::before {
+  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):hover::before {
     opacity: 1;
     translate: 0 var(--link-lift);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary) {
+  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary) {
     --link-lift: 0px;
     transition: none;
   }
 
-  :is(a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary)::before {
+  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary)::before {
     transition: none;
   }
 }

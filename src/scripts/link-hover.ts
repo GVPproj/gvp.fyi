@@ -1,6 +1,6 @@
 // CSS cannot size a pseudo-element to text inside a stretched/padded link.
 // Keep the CSS-only box-width fallback for icon links and when JS is unavailable.
-const selector = 'a:not(.latest-post-card, .content-row a), .site-header .group-toggle, .site-header summary';
+const selector = 'a:not(.content-row a), .site-header .group-toggle, .site-header summary';
 
 function measureText(link: HTMLElement) {
   const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);

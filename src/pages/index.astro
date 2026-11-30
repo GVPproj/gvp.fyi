@@ -1,118 +1,58 @@
 ---
 import { getDatedEntries } from '../lib/dated-entries';
-import { getMusicReleases } from '../lib/music-releases';
-import { getLikes } from '../lib/likes-collection';
-import { getRadioEpisodes } from '../lib/radio-episodes';
 import CdPlayer from '../components/cd-player/CdPlayer.astro';
-import ContentRow from '../components/ContentRow.astro';
-import PixelBox from '../components/elements/PixelBox.astro';
-import Testimonials from '../components/Testimonials.astro';
 import Layout from '../layouts/Layout.astro';
 
-const latestItemLimit = 4;
-const latestAlbums = (await getMusicReleases()).slice(0, latestItemLimit);
-const latestLikes = (await getLikes()).slice(0, latestItemLimit);
-const latestMixes = (await getRadioEpisodes()).slice(0, latestItemLimit);
-const [latestPost] = await getDatedEntries('blog');
 const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.track);
 ---
 
-<Layout alignWithHeader>
+<Layout>
   <div class="home-playground">
-    <h1 class="home-intro">
-Making <span class="intro-word"><a href="/music">music</a>,</span> <span class="intro-word"><a href="/radio">radio</a>,</span> and <span class="intro-word"><a href="/software">software</a>.</span>
-
-    </h1>
+    <div class="home-intro">
+      <h1>Hi, I’m <a href="/about">Graham</a>&NoBreak;.</h1>
+      <p>I write <a href="/music">music</a>&NoBreak;, build <a href="/software">software</a>&NoBreak;, make <a href="/radio">radio shows</a>&NoBreak;, and help out at <a href="https://afriendlywave.com/">A Friendly Wave</a>&NoBreak;, a local community listening space.</p>
+      <p>This is where I keep links to my work, upload <a href="/blog">random bits</a> of music, and collect <a href="/likes">cool things</a> other people are up to.</p>
+    </div>
     <CdPlayer {tracks} />
-    {latestPost && (
-      <section class="latest-post" aria-labelledby="latest-post-heading">
-        <h2 id="latest-post-heading">Latest blog post:</h2>
-        <PixelBox>
-          <a class="latest-post-card" href={`/blog/${latestPost.id}/`}>
-            <time datetime={latestPost.data.date}>{latestPost.data.date}</time>
-            <h3>{latestPost.data.title}</h3>
-            <p>{latestPost.data.summary}</p>
-          </a>
-        </PixelBox>
-      </section>
-    )}
-    {latestAlbums.length > 0 && <ContentRow id="latest-album" title="Latest Albums:" items={latestAlbums} layout="grid" />}
-    {latestMixes.length > 0 && <ContentRow id="latest-mix" title="Latest Radio Shows:" items={latestMixes} layout="grid" />}
-    {latestLikes.length > 0 && <ContentRow id="latest-like" title="Latest Likes:" items={latestLikes} layout="grid" />}
-    <Testimonials />
   </div>
 </Layout>
 
 <style>
   .home-playground {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     align-items: center;
-    justify-content: center;
-    gap: calc(12 * var(--grid-cell));
-    width: min(100%, calc(58 * var(--grid-cell)));
+    gap: 2rem;
+    width: min(100%, 36rem);
   }
 
   .home-intro {
-    width: 100%;
-    padding-block-start: clamp(2rem, 4vw, 3rem);
-    font-size: clamp(1.75rem, 2.5vw, 3.5rem);
-    line-height: 1.2;
-    text-wrap: balance;
+    display: grid;
+    gap: 1rem;
+    text-align: start;
+    font-size: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+    line-height: 1.5;
   }
 
-  .intro-word {
-    white-space: nowrap;
+  .home-intro h1 {
+    font-size: inherit;
+    text-align: inherit;
   }
 
   .home-intro a {
-    color: inherit;
-    text-decoration-color: var(--nord3);
+    color: var(--nord7);
     text-underline-offset: 0.12em;
-    text-decoration-thickness: 0.04em;
   }
 
   .home-intro a:hover,
   .home-intro a:focus-visible {
     color: var(--color-accent);
-    text-decoration-color: currentColor;
   }
 
-  .latest-post {
-    width: 100%;
-    text-align: left;
+  @media (width >= 56rem) {
+    .home-playground {
+      width: min(100%, 72rem);
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+      gap: clamp(2rem, 5vw, 4rem);
+    }
   }
-
-  .latest-post h2,
-  .home-playground :global(.content-row-grid h2) {
-    margin: 0 0 0.75rem;
-    font-size: 1.5rem;
-    color: var(--color-accent);
-  }
-
-  .latest-post h3 {
-    margin: 0;
-    font-size: 1.5rem;
-    overflow-wrap: anywhere;
-  }
-
-  .latest-post-card {
-    position: relative;
-    display: grid;
-    gap: 0.75rem;
-    padding: 1.5rem;
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-
-  .latest-post-card h3 { text-decoration: underline; text-underline-offset: 0.18em; }
-  .latest-post-card:hover { background: var(--nord2); color: var(--nord8); }
-  .latest-post-card:focus-visible { outline: 2px solid var(--nord8); outline-offset: -4px; }
-  .latest-post time { color: var(--nord4); font-size: 0.875rem; }
-  .latest-post p { margin: 0; color: var(--nord4); line-height: 1.5; }
-
-  @media (width >= 48rem) {
-    .home-playground { width: 100%; }
-  }
-
 </style>

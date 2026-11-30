@@ -53,6 +53,7 @@ const desktopLinks = [
   ['Software', '/software'],
   ['Likes', '/likes'],
   ['Blog', '/blog'],
+  ['About', '/about/'],
 ];
 const mobileLinks = [['Home', '/'], ...desktopLinks];
 

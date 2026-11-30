@@ -48,7 +48,7 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
     await expectCursor('body', 'default', '0 0', 'default');
     await expectCursor('a[href]', 'pointer', '5 0', 'pointer');
     await expectCursor('button:enabled', 'pointer', '5 0', 'pointer');
-    await expectCursor('.latest-post-card h3', 'pointer', '5 0', 'pointer');
+    await expectCursor('.home-intro a', 'pointer', '5 0', 'pointer');
     await expectCursor('.home-intro', 'text', '15 15', 'text');
 
     // Decode the actual assets, not just the CSS declarations.
@@ -138,9 +138,20 @@ test('the pinned header and footer span the viewport while detail articles stay 
   try {
     for (const width of [1564, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`${origin}/about/`);
+      const testimonials = await page.locator('#testimonials').boundingBox();
+      await page.goto(`${origin}/accessibility/`);
+      const statement = page.locator('.statement-copy');
+      assert.equal(await page.locator('main').evaluate(el => getComputedStyle(el).maxWidth), 'none');
+      const statementBox = await statement.boundingBox();
+      assert.equal(statementBox.width, testimonials.width);
+      assert.equal(statementBox.x, testimonials.x);
+      assert.equal(await statement.evaluate(el => getComputedStyle(el).textAlign), 'start');
+      assert.equal(await page.locator('main h1').evaluate(el => getComputedStyle(el).textAlign), 'center');
       for (const path of ['/likes/john-heward/', '/music/the-lookout/', '/software/tipbox/', '/radio/afw-2026-10-20/', '/blog/the-agent-shepherd/']) {
         await page.goto(`${origin}${path}`);
         await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator('main article h1').evaluate(el => getComputedStyle(el).textAlign), 'center', path);
         const boxes = await page.locator('.site-header, main article, .site-footer').evaluateAll(elements => elements.map(element => {
           const { x, width } = element.getBoundingClientRect();
           return { x, width };
@@ -154,7 +165,7 @@ test('the pinned header and footer span the viewport while detail articles stay 
         assert.deepEqual(footer, header, `${path} at ${width}: footer should match header width and position`);
         // Center the article on the background grid with whole cells on either side.
         const cell = 8;
-        const columnWidth = Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
+        const columnWidth = path.startsWith('/blog/') ? testimonials.width : Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
         assert.ok(Math.abs(article.width - columnWidth) < 1, `${path} at ${width}: article width ${article.width}`);
         assert.ok(Math.abs(article.x - (layoutWidth - columnWidth) / 2) < 1, `${path} at ${width}: article not centered`);
         if (path === '/blog/the-agent-shepherd/') {
@@ -327,7 +338,7 @@ test('the nav CD player keeps keyboard focus reachable across the responsive bre
   }
 });
 
-test('the homepage CD plays independently of the latest blog card', async () => {
+test('the homepage CD plays after visiting About and returning', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 740 }, colorScheme: 'dark' });
   try {
     await page.goto(`${origin}/`);
@@ -340,12 +351,14 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     assert.equal(320 - (menuBox.x + menuBox.width), 8, 'menu sits at the right edge of the header');
     assert.equal(menuBox.x - (themeBox.x + themeBox.width), 4, 'theme toggle sits directly left of menu');
     assert.equal(await menu.evaluate(el => getComputedStyle(el).borderWidth), '0px');
-    const card = page.locator('.latest-post-card');
-    const href = await card.getAttribute('href');
-    assert.match(href, /^\/blog\/(?!music-journal-).+\/$/);
+    const visitAbout = async () => {
+      await menu.click();
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'About', exact: true }).click();
+      await page.waitForURL(`${origin}/about/`);
+      await page.getByRole('heading', { name: 'About', exact: true }).waitFor({ state: 'visible' });
+    };
     assert.ok(await mini.isHidden());
-    await card.click();
-    await page.waitForURL(`${origin}${href}`);
+    await visitAbout();
     assert.ok(await mini.isHidden());
     await page.goBack();
     await page.waitForURL(`${origin}/`);
@@ -377,9 +390,7 @@ test('the homepage CD plays independently of the latest blog card', async () => 
     assert.equal(await audio.evaluate(el => el.paused), false);
     assert.equal(page.url(), `${origin}/`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await card.click();
-    await page.waitForURL(`${origin}${href}`);
-    assert.equal(await page.locator('.post-body music-deck').count(), 0);
+    await visitAbout();
     const assertPlayerLayout = async (mobile) => {
       const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.site-header .header-actions');
       await container.locator('[data-mini-player]').waitFor({ state: 'visible' });

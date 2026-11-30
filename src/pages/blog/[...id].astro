@@ -19,7 +19,7 @@ interface Props {
 const { post } = Astro.props;
 ---
 
-<Layout title={post.data.title} type="article" alignWithHeader>
+<Layout title={post.data.title} type="article" readingColumn>
   <article>
     <header>
       <a href="/blog/">← {sectionLabel('blog')}</a>

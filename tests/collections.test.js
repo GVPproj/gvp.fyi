@@ -67,11 +67,20 @@ import Face from '@src/components/elements/Face.astro';
   await build();
 });
 
-test('homepage previews the latest blog summary even when a journal entry is newer', async () => {
+test('the homepage keeps the intro and CD player, with testimonials on About', async () => {
   const home = await page('');
-  assert.equal(home.querySelector('.latest-post-card')?.getAttribute('href'), '/blog/fixture-latest/');
-  assert.equal(home.querySelector('.latest-post-card p')?.textContent, 'A readable preview.');
-  assert.equal(home.querySelector('.latest-post music-deck'), null);
+  assert.ok(home.querySelector('main .home-intro'));
+  assert.ok(home.querySelector('main .cd-player'));
+  assert.equal(home.querySelector('main .latest-post, main .content-row, main #testimonials'), null);
+
+  const about = await page('about');
+  assert.equal(about.querySelector('main h1').textContent, 'About');
+  assert.equal(about.querySelectorAll('main #testimonials blockquote').length, 3);
+  for (const label of ['Main navigation', 'Mobile navigation']) {
+    const link = about.querySelector(`nav[aria-label="${label}"] a[href="/about/"]`);
+    assert.equal(link?.textContent.trim(), 'About');
+    assert.equal(link.getAttribute('aria-current'), 'page');
+  }
 });
 
 test('blog index puts Music Journal links below the regular posts, newest first', async () => {

@@ -12,10 +12,11 @@ interface Props {
   description?: string;
   type?: 'website' | 'article';
   alignWithHeader?: boolean;
+  readingColumn?: boolean;
   collection?: boolean;
 }
 
-const { title, description = siteSettings.description, type = 'website', alignWithHeader = false, collection = false } = Astro.props;
+const { title, description = siteSettings.description, type = 'website', alignWithHeader = false, readingColumn = false, collection = false } = Astro.props;
 const pageTitle = title ? `${title}${siteSettings.title ? ` · ${siteSettings.title}` : ''}` : siteSettings.title;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const imageURL = new URL('/social/og-image.png', Astro.site);
@@ -78,7 +79,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   <body>
     <div id="navigation-status" role="status" aria-atomic="true"><span></span></div>
     <SiteHeader />
-    <main class:list={{ 'header-aligned': alignWithHeader, 'collection-page': collection }} aria-label={title ?? (siteSettings.identity || undefined)}>
+    <main class:list={{ 'header-aligned': alignWithHeader, 'reading-column': readingColumn, 'collection-page': collection }} aria-label={title ?? (siteSettings.identity || undefined)}>
       <slot />
     </main>
     <SiteFooter />
@@ -97,7 +98,12 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
     max-width: calc(84 * var(--grid-cell));
   }
 
+  main.reading-column {
+    max-width: var(--reading-column-width);
+  }
+
   @media (width < 48rem) {
+    main.reading-column,
     main.collection-page,
     main:has(:global(.home-playground)) {
       --page-gutter: calc(2 * var(--grid-cell));
