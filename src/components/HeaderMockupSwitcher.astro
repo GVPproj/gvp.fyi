@@ -23,6 +23,7 @@ const fonts = [
 
     function apply() {
       const option = select.selectedOptions[0];
+      document.body.toggleAttribute('data-lighter-grotesk', ['switzer', 'inter-tight', 'general-sans', 'geist'].includes(option.value));
       if (['switzer', 'general-sans'].includes(option.value)) void import('./font-prototype/fontshare.css');
       if (['inter-tight', 'geist'].includes(option.value)) void import('./font-prototype/google-fonts.css');
       document.body.style.setProperty('--font-sans', `"${option.text}", ${option.value === 'gohu' ? 'monospace' : 'system-ui, sans-serif'}`);
@@ -54,6 +55,12 @@ const fonts = [
   });
 </script>
 <style>
+  /* Keep the same hierarchy, one weight step lighter for the four comparison sans faces. */
+  :global(body[data-lighter-grotesk]),
+  :global(body[data-lighter-grotesk] :is(h1, p)) { font-weight: 300; }
+  :global(body[data-lighter-grotesk] .site-header :is(.desktop > ul, .dropdown, #site-nav ul)) { font-weight: 400; }
+  :global(body[data-lighter-grotesk] main :is(h2, h3, strong)) { font-weight: 600; }
+
   [data-font-switcher]:not([hidden]) {
     position: fixed; z-index: 11; inset: auto auto 3.5rem 50%; transform: translateX(-50%);
     display: flex; align-items: center; padding: .125rem .25rem; border-radius: 2rem;
