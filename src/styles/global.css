@@ -45,7 +45,7 @@
   --ink-700: color-mix(in srgb, var(--nord3) 60%, var(--nord4));
   --ink-500: var(--nord3);
   --grid-cell: .5rem;
-  --grid-line: color-mix(in srgb, var(--nord3) 35%, var(--color-background));
+  --grid-line: color-mix(in srgb, var(--nord3) 18%, var(--color-background));
   --site-bar-inline-padding: var(--grid-cell);
   scroll-padding-block-start: 3.5rem;
 
