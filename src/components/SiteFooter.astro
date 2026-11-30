@@ -1,17 +1,5 @@
 <footer class="site-footer">
-  <div class="footer-badges footer-extra-badges">
-    <button class="construction-toggle" type="button" popovertarget="construction-worker" aria-label="Under construction: toggle construction worker">
-      <img src="/images/button471.png" alt="Under construction" width="88" height="31" loading="lazy" />
-    </button>
-    <a href="https://www.firefox.com/" target="_blank" rel="noopener noreferrer">
-      <img src="/images/1firefox4.gif" alt="Firefox" width="88" height="31" loading="lazy" />
-    </a>
-    <img src="/images/1sucks.gif" alt="This website sucks" width="76" height="31" loading="lazy" />
-    <a href="https://unbusy.day/" target="_blank" rel="noopener noreferrer">
-      <img src="/images/unbusy-day.png" alt="Unbusy Day" width="88" height="31" loading="lazy" />
-    </a>
-  </div>
-  <div class="footer-badges footer-page-links">
+  <div class="footer-badges">
     <a href="/webrings/">
       <img src="/images/heartland-acres-webring.gif" alt="Webrings" width="88" height="31" loading="lazy" />
     </a>
@@ -21,6 +9,9 @@
     <a href="/accessibility/">
       <img src="/images/a11y.avif" alt="Accessibility statement" width="88" height="31" loading="lazy" />
     </a>
+    <button class="construction-toggle" type="button" popovertarget="construction-worker" aria-label="Under construction: toggle construction worker">
+      <img src="/images/button471.png" alt="Under construction" width="88" height="31" loading="lazy" />
+    </button>
   </div>
 </footer>
 
@@ -31,32 +22,18 @@
 
 <style>
   .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
     width: 100%;
     padding-block: 2px max(2px, env(safe-area-inset-bottom));
     padding-inline: var(--site-bar-inline-padding);
     margin-top: 8rem;
   }
 
-  .footer-page-links {
-    margin-inline-start: auto;
-  }
-
   .footer-badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.5rem;
-  }
-
-  @media (width < 48rem) {
-    .footer-extra-badges,
-    .construction-worker {
-      display: none;
-    }
   }
 
   .footer-badges > * {
@@ -79,12 +56,20 @@
 
   .construction-worker {
     position: fixed;
-    inset: auto max(0px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom)) auto;
+    /* Leave the drill tip slightly below the footer's top edge. */
+    inset: auto max(0px, env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom, 0px)) auto;
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
     pointer-events: none;
+  }
+
+  @media (width < 48rem) {
+    .construction-toggle,
+    .construction-worker {
+      display: none;
+    }
   }
 
   .construction-worker img {
