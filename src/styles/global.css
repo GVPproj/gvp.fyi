@@ -41,9 +41,11 @@
   --colour-highlight: var(--nord15);
   --colour-border: #191c20;
   --colour-shadow: #121418;
-  --ink-700: var(--nord2);
+  --ink-700: color-mix(in srgb, var(--nord3) 60%, var(--nord4));
   --ink-500: var(--nord3);
-  --site-bar-inline-padding: .5rem;
+  --grid-cell: .5rem;
+  --grid-line: color-mix(in srgb, var(--nord3) 35%, var(--color-background));
+  --site-bar-inline-padding: var(--grid-cell);
   scroll-padding-block-start: 3.5rem;
 
   background: var(--color-background);
@@ -148,9 +150,10 @@
 }
 
 body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  isolation: isolate;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0;
@@ -161,30 +164,37 @@ body {
   font-synthesis: none;
 }
 
-@media (width >= 48rem) {
-  body {
-    display: grid;
-    grid-template-columns: 1fr min(42rem, calc(100% - 3rem)) 1fr;
-    grid-template-rows: auto 1fr auto;
-    align-items: stretch;
-  }
-
-  .site-header,
-  main,
-  .site-footer {
-    grid-column: 1 / -1;
-  }
+/* Start the paper at the content origin, regardless of the sticky header's height. */
+body::before {
+  content: '';
+  grid-area: 2 / 1 / 4;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-cell) var(--grid-cell);
+  background-position: calc(50% + var(--grid-cell) / 2) 0;
 }
+
+.site-header { grid-area: 1 / 1; }
+main { grid-area: 2 / 1; }
+.site-footer { grid-area: 3 / 1; }
 
 main {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
-  flex: 1;
-  width: 100%;
-  padding: 1.5rem;
+  --page-gutter: calc(3 * var(--grid-cell));
+  --available-width: calc(100% - 2 * var(--page-gutter));
+  gap: calc(3 * var(--grid-cell));
+  justify-self: center;
+  width: var(--available-width);
+  /* An even number of cells puts both centered edges on rules. */
+  width: round(down, var(--available-width), calc(2 * var(--grid-cell)));
+  min-width: 0;
+  padding-block: calc(3 * var(--grid-cell));
   text-align: center;
   color: var(--color-accent);
 }

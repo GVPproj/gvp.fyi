@@ -93,18 +93,14 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
     justify-content: flex-start;
   }
 
-  @media (width < 48rem) {
-    main.collection-page:has(:global(.content-row)) {
-      /* Line up the row borders with the visible signature and menu glyph. */
-      padding-inline: .75rem 1.1875rem;
-    }
+  main.header-aligned {
+    max-width: calc(84 * var(--grid-cell));
   }
 
-  @media (width >= 48rem) {
-    main.header-aligned {
-      grid-column: 2;
-      min-width: 0;
-      padding-inline: 0;
+  @media (width < 48rem) {
+    main.collection-page,
+    main:has(:global(.home-playground)) {
+      --page-gutter: calc(2 * var(--grid-cell));
     }
   }
 </style>

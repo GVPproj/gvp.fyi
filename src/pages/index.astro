@@ -49,8 +49,8 @@ Making <span class="intro-word"><a href="/music">music</a>,</span> <span class="
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6rem;
-    width: min(100%, 29rem);
+    gap: calc(12 * var(--grid-cell));
+    width: min(100%, calc(58 * var(--grid-cell)));
   }
 
   .home-intro {
@@ -115,7 +115,4 @@ Making <span class="intro-word"><a href="/music">music</a>,</span> <span class="
     .home-playground { width: 100%; }
   }
 
-  @media (max-width: 400px) {
-    .home-playground { width: calc(100% + clamp(0px, calc(7.5rem - 30vw), 1.5rem)); }
-  }
 </style>

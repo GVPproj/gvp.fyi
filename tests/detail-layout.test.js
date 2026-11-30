@@ -152,13 +152,40 @@ test('the pinned header and footer span the viewport while detail articles stay 
         assert.equal(header.x, 0, path);
         assert.equal(header.width, layoutWidth, path);
         assert.deepEqual(footer, header, `${path} at ${width}: footer should match header width and position`);
-        const columnWidth = Math.min(672, layoutWidth - 48);
+        // Center the article on the background grid with whole cells on either side.
+        const cell = 8;
+        const columnWidth = Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
         assert.ok(Math.abs(article.width - columnWidth) < 1, `${path} at ${width}: article width ${article.width}`);
         assert.ok(Math.abs(article.x - (layoutWidth - columnWidth) / 2) < 1, `${path} at ${width}: article not centered`);
         if (path === '/blog/the-agent-shepherd/') {
           await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
           assert.ok(await page.evaluate(() => window.scrollY > 0));
           assert.equal((await page.locator('.site-header').boundingBox()).y, 0, `header stays pinned at ${width}px`);
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test('collection borders and artwork stay on the paper grid as cards wrap', async () => {
+  const page = await browser.newPage();
+  try {
+    for (const width of [1456, 1023, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/music/`);
+      await page.evaluate(() => document.fonts.ready);
+      const { x, y, cell, edges } = await page.evaluate(() => ({
+        x: document.body.getBoundingClientRect().width / 2,
+        y: document.querySelector('main').getBoundingClientRect().top,
+        cell: parseFloat(getComputedStyle(document.body, '::before').backgroundSize),
+        edges: Array.from(document.querySelectorAll('.content-row, .content-preview'), el => el.getBoundingClientRect().toJSON()).filter(box => box.width),
+      }));
+      assert.ok(edges.length > 4);
+      for (const box of edges) {
+        for (const offset of [box.left - x, box.right - x, box.top - y, box.bottom - y]) {
+          assert.ok(Math.abs(offset - Math.round(offset / cell) * cell) < 0.1, `off-grid edge at ${width}px: ${offset}`);
         }
       }
     }
