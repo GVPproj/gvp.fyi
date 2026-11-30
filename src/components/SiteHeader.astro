@@ -217,7 +217,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   .home {
     display: flex;
     align-items: center;
-    width: clamp(5rem, 12vw, 8rem);
+    width: clamp(4.75rem, 11vw, 7.25rem);
     min-height: var(--nav-target-height);
     padding-inline: .1875rem;
     color: var(--colour-text-base);
@@ -293,6 +293,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   @media (width >= 48rem) {
+    header { padding-block: 0; }
+
     .desktop {
       display: block;
       flex-shrink: 0;
