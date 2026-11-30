@@ -164,6 +164,11 @@ body {
   font-synthesis: none;
 }
 
+/* Align the site bars with the first full cell inset on the centered paper. */
+@supports (padding: mod(50%, 1px)) {
+  :root { --site-bar-inline-padding: calc(var(--grid-cell) + mod(50%, var(--grid-cell))); }
+}
+
 /* Start the paper at the content origin, regardless of the sticky header's height. */
 body::before {
   content: '';

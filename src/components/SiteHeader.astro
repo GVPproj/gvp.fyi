@@ -169,9 +169,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     top: 0;
     z-index: 10;
     align-items: center;
-    --nav-target-height: 2.125rem;
-    --header-block-padding: .125rem;
-    padding: var(--header-block-padding) var(--site-bar-inline-padding);
+    --nav-target-height: calc(4 * var(--grid-cell));
+    padding-inline: var(--site-bar-inline-padding);
   }
 
   .header-actions {
@@ -204,20 +203,21 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   @media (pointer: coarse) {
-    header { --nav-target-height: 2.75rem; }
+    header { --nav-target-height: calc(6 * var(--grid-cell)); }
   }
 
   .home {
     display: flex;
     align-items: center;
-    width: clamp(4.75rem, 11vw, 7.25rem);
+    width: clamp(5rem, 11vw, 7rem);
+    width: round(nearest, clamp(5rem, 11vw, 7rem), var(--grid-cell));
     min-height: var(--nav-target-height);
     padding-inline: .1875rem;
     color: var(--colour-text-base);
   }
 
   @media (width < 48rem) {
-    .home { width: 6.875rem; }
+    .home { width: 7rem; }
   }
 
   header :global(.sig) {
@@ -275,13 +275,14 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   .desktop > ul > li > :is(a, .group-toggle, .disabled) {
     min-height: var(--nav-target-height);
-    padding-inline: .4375rem;
+    width: calc-size(max-content, round(up, size, var(--grid-cell)));
+    justify-content: center;
+    padding-inline: var(--grid-cell);
   }
 
   .desktop > ul {
     display: flex;
     align-items: center;
-    gap: .125rem;
     white-space: nowrap;
     font-family: var(--font-sans);
     font-size: 1.0625rem;
@@ -290,8 +291,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   @media (width >= 48rem) {
-    header { padding-block: 0; }
-
     .home[aria-current='page'] {
       background: var(--colour-highlight);
       color: var(--colour-fill);
@@ -300,7 +299,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     .desktop {
       display: block;
       flex-shrink: 0;
-      margin-inline-start: .375rem;
+      margin-inline-start: var(--grid-cell);
     }
 
     button.menu-toggle {
@@ -366,7 +365,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   .menu-close {
     position: fixed;
-    inset-block-start: var(--header-block-padding);
+    inset-block-start: 0;
     inset-inline-end: var(--site-bar-inline-padding);
     z-index: 10;
   }
@@ -409,7 +408,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     flex-direction: column;
     height: 100%;
     overflow-y: auto;
-    padding: calc(var(--nav-target-height) + var(--header-block-padding) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
+    padding: calc(var(--nav-target-height) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
     border-inline-start: 2px solid var(--colour-border);
     border-radius: 0;
     background: var(--colour-fill);
