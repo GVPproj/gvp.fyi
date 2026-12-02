@@ -41,6 +41,17 @@ import Layout from '../layouts/Layout.astro';
     color: var(--color-accent);
   }
 
+  @media (width < 56rem) {
+    .home-hero {
+      row-gap: 2.5rem;
+    }
+
+    .home-intro {
+      grid-row: 2;
+      gap: 1.25rem;
+    }
+  }
+
   @media (width >= 56rem) {
     .home-hero {
       width: min(100%, 72rem);
