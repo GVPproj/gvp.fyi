@@ -209,6 +209,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     button.menu-toggle { display: none; }
   }
 
+  @media (pointer: fine) {
+    .header-preferences { --preference-toggle-width: 1.75rem; }
+  }
+
   @media (pointer: coarse) {
     header { --nav-target-height: calc(6 * var(--grid-cell)); }
   }
