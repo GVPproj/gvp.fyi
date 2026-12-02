@@ -18,12 +18,8 @@ document.addEventListener('astro:page-load', () => {
   bindings?.abort();
   bindings = new AbortController();
   const { signal } = bindings;
-  const deck = document.querySelector<HTMLElement>('.cd-player');
-
   mountMini(mini, player, signal);
-  if (deck) mountRack(deck, player, signal);
-  player.setBanks((deck ? [mini, deck] : [mini]).map(root =>
-    [...root.querySelectorAll<SVGGElement>('[data-meter-bank]')]));
+  player.setBanks([[...mini.querySelectorAll<SVGGElement>('[data-meter-bank]')]]);
 });
 
 document.addEventListener('astro:before-swap', () => {
@@ -73,7 +69,7 @@ function createPlayback(host: HTMLElement, tracks: Track[]) {
   // Play only one deck at a time, including cassettes on other pages.
   document.addEventListener('play', event => {
     if (event.target === audio) document.querySelectorAll<HTMLAudioElement>('music-deck audio').forEach(other => other.pause());
-    else if (event.target instanceof HTMLAudioElement && event.target.closest('music-deck, .cd-player')) pause();
+    else if (event.target instanceof HTMLAudioElement && event.target.closest('music-deck')) pause();
   }, { capture: true });
 
   return { snapshot, observe, play, pause, stop, skip, setBanks: meter.setBanks };
@@ -81,31 +77,21 @@ function createPlayback(host: HTMLElement, tracks: Track[]) {
 
 function mountMini(mini: HTMLElement, player: Player, signal: AbortSignal) {
   const title = mini.querySelector('[data-mini-title]')!;
+  const trackNumber = mini.querySelector('[data-track]')!;
+  const trackTitle = mini.querySelector('.track-title')!;
+  const mode = mini.querySelector('[data-mode]')!;
+  const time = mini.querySelector('[data-time]')!;
   bindTransport(mini, player, signal);
   player.observe(() => {
     const track = player.snapshot();
     const text = track.mode === 'ERR' ? 'Unable to play CD' : track.title;
     if (title.textContent !== text) title.textContent = text;
-  }, signal);
-  mini.inert = false;
-}
-
-function mountRack(deck: HTMLElement, player: Player, signal: AbortSignal) {
-  const face = deck.querySelector<HTMLElement>('[data-face]')!;
-  const trackNumber = deck.querySelector('[data-track]')!;
-  const trackTitle = deck.querySelector('.track-title')!;
-  const mode = deck.querySelector('[data-mode]')!;
-  const time = deck.querySelector('[data-time]')!;
-  player.observe(() => {
-    const track = player.snapshot();
     trackNumber.textContent = String(track.index + 1).padStart(2, '0');
     if (trackTitle.textContent !== track.title) trackTitle.textContent = track.title;
     mode.textContent = track.mode;
     time.textContent = `${Math.floor(track.seconds / 60)}:${String(track.seconds % 60).padStart(2, '0')}`;
   }, signal);
-
-  bindTransport(deck, player, signal);
-  face.inert = false;
+  mini.inert = false;
 }
 
 function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal) {

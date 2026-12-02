@@ -291,15 +291,14 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await shortcutOpacity(), '0');
     await home.focus();
     for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
-    await tabThroughPlayer(tab.locator('.header-actions'));
     const motion = tab.getByRole('button', { name: /^Turn motion (on|off)$/ });
     await tabTo(motion);
     await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     await tabTo(episodeLink);
     await tabTo(shortcut);
     assert.equal(await shortcutOpacity(), '1');
-    await tab.keyboard.press('Shift+Tab');
-    await assertFocused(episodeLink);
+    await tabThroughPlayer(tab.locator('.site-footer'));
+    await episodeLink.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
     assert.equal(await desktopRadio.getAttribute('aria-current'), 'page');

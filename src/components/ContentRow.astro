@@ -118,7 +118,7 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
     padding: calc(2 * var(--grid-cell));
     color: var(--color-foreground);
   }
-  /* Paint over the paper rules without adding a border pixel to the tracks. */
+  /* Draw the border without adding a pixel to the grid tracks. */
   .content-row:not(.content-row-grid) { position: relative; }
   .content-row:not(.content-row-grid)::before {
     content: '';

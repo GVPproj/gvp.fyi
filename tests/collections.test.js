@@ -67,10 +67,12 @@ import Face from '@src/components/elements/Face.astro';
   await build();
 });
 
-test('the homepage keeps the intro and CD player, with testimonials on About', async () => {
+test('the homepage keeps the intro without the rack, with testimonials on About', async () => {
   const home = await page('');
   assert.ok(home.querySelector('main .home-intro'));
-  assert.ok(home.querySelector('main .cd-player'));
+  assert.equal(home.querySelector('.cd-player'), null);
+  assert.equal(home.querySelectorAll('[data-mini-player]').length, 1);
+  assert.ok(home.querySelector('.site-footer [data-mini-player]'));
   assert.equal(home.querySelector('main .latest-post, main .content-row, main #testimonials'), null);
 
   const about = await page('about');
@@ -96,13 +98,11 @@ test('blog index puts Music Journal links below the regular posts, newest first'
     ['z-newest', 'a-middle', 'm-oldest'].map(slug => `/blog/music-journal-${slug}/`));
 });
 
-test('homepage CD lists every journal track newest first, including without JavaScript', async () => {
-  const cd = (await page('')).querySelector('.cd-player');
+test('homepage footer lists every journal track newest first without JavaScript', async () => {
+  const fallback = (await page('')).querySelector('.site-footer noscript');
   const expected = [20, 25, 26].map(day => [`Recording ${day}`, `/audio/audio-journal/Nov-${day}-2026.mp3`]);
-  assert.equal(cd.querySelector('audio').getAttribute('src'), expected[0][1]);
-  assert.equal(cd.querySelector('.lcd [role="status"]').textContent, expected[0][0]);
-  assert.equal(cd.querySelector('select, h2'), null);
-  assert.deepEqual([...cd.querySelectorAll('ol a')].map(link => [link.textContent, link.getAttribute('href')]), expected);
+  assert.deepEqual([...fallback.querySelectorAll('audio[controls]')].map(audio => audio.getAttribute('src')), expected.map(([, src]) => src));
+  assert.deepEqual([...fallback.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href')]), expected);
 });
 
 after(async () => {

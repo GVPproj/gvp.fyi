@@ -1,11 +1,8 @@
 ---
 import Sig from './elements/Sig.astro'
 import PixelMenu from './elements/PixelMenu.astro'
-import MiniPlayer from './cd-player/MiniPlayer.astro'
 import PixelIcon from './elements/PixelIcon.astro'
 
-interface Props { hasTracks: boolean }
-const { hasTracks } = Astro.props
 const path = Astro.url.pathname
 
 import { siteSettings } from '../lib/site-settings'
@@ -62,7 +59,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
        come free, and the menu works before JS loads. Accepted tradeoff: no
        focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
-    {hasTracks && <MiniPlayer />}
     <button type="button" class="motion-toggle" data-motion-toggle>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges">
         <path fill-rule="evenodd" d="M1 3h22v14H1z M3 5v10h18V5z" />
@@ -136,20 +132,22 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     const panel = drawer?.querySelector('.drawer-panel')
     const actions = header?.querySelector('.header-actions')
     const menuToggle = actions?.querySelector<HTMLButtonElement>('.menu-toggle')
-    const player = header?.querySelector('[data-mini-player]')
-    if (!drawer || !panel || !actions || !player) return
+    const footer = document.querySelector('.site-footer')
+    const player = document.querySelector('[data-mini-player]')
+    if (!drawer || !panel || !footer) return
 
     // Move the existing controls, so resizing keeps their playback binding.
     const desktop = window.matchMedia('(min-width: 48rem)')
     const placePlayer = () => {
-      if (desktop.matches) actions.prepend(player)
+      if (!player) return
+      if (desktop.matches) footer.prepend(player)
       else panel.append(player)
     }
     placePlayer()
     desktop.addEventListener('change', () => {
       // Closing the drawer or moving the player can blur its active control.
       const focused = document.activeElement
-      const playerHadFocus = focused instanceof HTMLElement && player.contains(focused)
+      const playerHadFocus = focused instanceof HTMLElement && player?.contains(focused)
       if (desktop.matches) drawer.hidePopover?.()
       else document.querySelectorAll<HTMLElement>('.dropdown').forEach((menu) => menu.hidePopover?.())
       placePlayer()
@@ -193,12 +191,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     align-items: center;
     justify-content: flex-end;
     gap: 0.25rem;
-  }
-
-  @media (width < 48rem) {
-    /* Hide the initial desktop markup until the drawer takes ownership.
-       Keep a mounted player focusable during a resize so bind() can move focus. */
-    .header-actions > :global([data-mini-player][inert]) { display: none; }
   }
 
   .motion-toggle,

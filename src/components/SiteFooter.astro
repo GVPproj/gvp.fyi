@@ -1,4 +1,17 @@
+---
+import MiniPlayer from './cd-player/MiniPlayer.astro';
+
+interface Props { tracks: readonly { title: string; src: string }[] }
+const { tracks } = Astro.props;
+---
 <footer class="site-footer">
+  {tracks.length > 0 && <MiniPlayer />}
+  {Astro.url.pathname === '/' && tracks.length > 0 && <noscript>
+    <ol>{tracks.map(({title, src}) => <li>
+      <a href={src}>{title}</a>
+      <audio controls preload="none" src={src} aria-label={`Music Journal: ${title}`}></audio>
+    </li>)}</ol>
+  </noscript>}
   <div class="footer-badges">
     <a href="/webrings/">
       <img src="/images/heartland-acres-webring.gif" alt="Webrings" width="88" height="31" loading="lazy" />
@@ -27,6 +40,17 @@
     padding-inline: var(--site-bar-inline-padding);
     margin-top: 8rem;
   }
+
+  @media (width >= 48rem) {
+    .site-footer { display: flex; align-items: center; gap: 1rem; }
+    .footer-badges { margin-inline-start: auto; }
+  }
+
+  @media (width < 48rem) {
+    .site-footer > :global([data-mini-player][inert]) { display: none; }
+  }
+
+  noscript audio { max-width: 100%; }
 
   .footer-badges {
     display: flex;

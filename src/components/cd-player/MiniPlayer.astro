@@ -4,6 +4,11 @@ import Transport from './Transport.astro';
 ---
 <section aria-label="Music Journal CD player" data-mini-player inert>
   <span class="sr-only" role="status" data-mini-title></span>
+  <div class="lcd">
+    <small>TRACK</small><small data-mode>STOP</small>
+    <b data-track>01</b><b data-time>0:00</b>
+    <span class="track-title"></span>
+  </div>
   <StereoMeter />
   <Transport />
 </section>
@@ -23,6 +28,42 @@ import Transport from './Transport.astro';
   section > :global(.keys) { grid-area: transport; }
   section > :global(.meter) { grid-area: meter; }
   section :global(button) { display: grid; place-items: center; }
+  .lcd { display: none; }
+  @media (width >= 48rem) {
+    :global(.site-footer) > section { position: relative; }
+    :global(.site-footer) > section > .lcd {
+      position: absolute;
+      inset: auto 0 100%;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px 4px;
+      padding: .5rem;
+      border: 4px solid #141418;
+      box-shadow: inset 2px 2px #373d79;
+      background: repeating-linear-gradient(0deg, transparent 0 2px, #28264d19 2px 3px), linear-gradient(110deg, #6067ad, #454e99);
+      color: #e8eaff;
+      font-family: 'Gohu', monospace;
+      line-height: 1;
+      text-align: left;
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 .75rem;
+      clip-path: inset(0 0 .75rem);
+    }
+    :global(.site-footer) > section:is(:hover, :focus-within) > .lcd {
+      visibility: visible;
+      opacity: 1;
+      translate: 0 0;
+      clip-path: inset(0);
+    }
+    .lcd small { font-size: 9px; letter-spacing: .06em; }
+    .lcd b { font-size: 1.5rem; font-weight: 400; }
+    .track-title { grid-column: 1 / -1; padding-top: .5em; line-height: 1.2; overflow-wrap: anywhere; }
+    :global(:root[data-motion='on']) .lcd {
+      transition: translate 180ms ease-out, clip-path 180ms ease-out, opacity 180ms, visibility 180ms;
+    }
+  }
   @media (scripting: none) {
     section { display: none; }
   }

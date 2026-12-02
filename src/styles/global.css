@@ -1,9 +1,24 @@
 @font-face {
+  font-family: 'General Sans';
+  src: url('https://cdn.fontshare.com/wf/LHQJ5KSAL7VGAEIDSTEXCCOIUKFLT2I6/GW57XUEG4ZBVMLZZTQZTGYPROITRRQ5W/JA3IZUEMJ2J6WWT2OQVJOAWDXO3YL4YG.woff2') format('woff2');
+  font-weight: 200 700;
+  /* Use the preloaded font when ready for first paint; don't rewrap the page later. */
+  font-display: optional;
+}
+
+@font-face {
+  font-family: 'General Sans';
+  src: url('https://cdn.fontshare.com/wf/RRO6TYZXO7WQBHSH4BZYSTI7E7T2HKLF/55LXPUDQQQTSLB3M2T377FIN2EKQQWJY/3HUYMY6WP3BZQYPOVGG6IZQAM476CQDC.woff2') format('woff2');
+  font-weight: 200 700;
+  font-style: italic;
+  font-display: optional;
+}
+
+@font-face {
   font-family: 'Gohu';
   src: url('/fonts/gohu-400-latin.woff2') format('woff2');
   font-style: normal;
   font-weight: 400;
-  /* Use the preloaded font when ready for first paint; don't rewrap the page later. */
   font-display: optional;
 }
 
@@ -34,7 +49,7 @@
 
   /* Shared navigation tokens. */
   --navigation-timing: 265ms ease-out;
-  --font-sans: 'Gohu', ui-monospace, monospace;
+  --font-sans: 'General Sans', system-ui, sans-serif;
   --colour-fill: var(--color-background);
   --colour-fill-muted: var(--nord1);
   --colour-text-base: var(--color-foreground);
@@ -46,7 +61,6 @@
   --ink-700: color-mix(in srgb, var(--nord3) 60%, var(--nord4));
   --ink-500: var(--nord3);
   --grid-cell: .5rem;
-  --grid-line: color-mix(in srgb, var(--nord3) 18%, var(--color-background));
   --site-bar-inline-padding: var(--grid-cell);
   scroll-padding-block-start: 3.5rem;
 
@@ -184,22 +198,9 @@ body {
   font-synthesis: none;
 }
 
-/* Align the site bars with the first full cell inset on the centered paper. */
+/* Align the site bars to the same centered spacing grid as the content. */
 @supports (padding: mod(50%, 1px)) {
   :root { --site-bar-inline-padding: calc(var(--grid-cell) + mod(50%, var(--grid-cell))); }
-}
-
-/* Start the paper at the content origin, regardless of the sticky header's height. */
-body::before {
-  content: '';
-  grid-area: 2 / 1 / 4;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-cell) var(--grid-cell);
-  background-position: calc(50% + var(--grid-cell) / 2) 0;
 }
 
 .site-header,
@@ -216,9 +217,15 @@ body::before {
   }
 }
 
-.site-header { grid-area: 1 / 1; }
+.site-header {
+  grid-area: 1 / 1;
+  border-block-end: 1px solid var(--ink-700);
+}
 main { grid-area: 2 / 1; }
-.site-footer { grid-area: 3 / 1; }
+.site-footer {
+  grid-area: 3 / 1;
+  border-block-start: 1px solid var(--ink-700);
+}
 
 main {
   display: flex;
@@ -231,7 +238,7 @@ main {
   gap: calc(3 * var(--grid-cell));
   justify-self: center;
   width: var(--available-width);
-  /* An even number of cells puts both centered edges on rules. */
+  /* Keep both centered edges on the spacing grid. */
   width: round(down, var(--available-width), calc(2 * var(--grid-cell)));
   min-width: 0;
   padding-block: calc(3 * var(--grid-cell));

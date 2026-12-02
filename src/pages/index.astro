@@ -1,26 +1,23 @@
 ---
-import { getDatedEntries } from '../lib/dated-entries';
-import CdPlayer from '../components/cd-player/CdPlayer.astro';
+import Face from '../components/elements/Face.astro';
 import Layout from '../layouts/Layout.astro';
-
-const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.track);
 ---
 
 <Layout>
-  <div class="home-playground">
+  <div class="home-hero">
     <div class="home-intro">
       <h1>Hi, I’m <a href="/about">Graham</a>&NoBreak;.</h1>
       <p>I write <a href="/music">music</a>&NoBreak;, build <a href="/software">software</a>&NoBreak;, make <a href="/radio">radio shows</a>&NoBreak;, and help out at <a href="https://afriendlywave.com/">A Friendly Wave</a>&NoBreak;, a local community listening space.</p>
       <p>This is where I keep links to my work, upload <a href="/blog">random bits</a> of music, and collect <a href="/likes">cool things</a> other people are up to.</p>
     </div>
-    <CdPlayer {tracks} />
+    <Face />
   </div>
 </Layout>
 
 <style>
-  .home-playground {
+  .home-hero {
     display: grid;
-    align-items: center;
+    place-items: center;
     gap: 2rem;
     width: min(100%, 36rem);
   }
@@ -49,15 +46,16 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   }
 
   @media (width >= 56rem) {
-    /* Let the centered main area extend all the way to the footer. */
-    :global(body):has(.home-playground) > :global(.site-footer) {
-      margin-top: 0;
-    }
-
-    .home-playground {
+    .home-hero {
       width: min(100%, 72rem);
       grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
       gap: clamp(2rem, 5vw, 4rem);
+    }
+  }
+
+  @media (width >= 48rem) {
+    :global(body):has(.home-intro) > :global(.site-footer) {
+      margin-top: 0;
     }
   }
 </style>

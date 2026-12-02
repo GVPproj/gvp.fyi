@@ -49,7 +49,7 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
     await expectCursor('a[href]', 'pointer', '5 0', 'pointer');
     await expectCursor('button:enabled', 'pointer', '5 0', 'pointer');
     await expectCursor('.home-intro a', 'pointer', '5 0', 'pointer');
-    await expectCursor('.home-intro', 'text', '15 15', 'text');
+    await expectCursor('.home-intro p', 'text', '15 15', 'text');
 
     // Decode the actual assets, not just the CSS declarations.
     for (const name of ['default', 'pointer', 'text', 'ns-resize', 'progress']) {
@@ -63,7 +63,7 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
 
     await page.evaluate(() => document.documentElement.setAttribute('data-navigation-loading', ''));
     await expectCursor('a[href]', 'progress', '0 8', 'progress');
-    await expectCursor('.home-intro', 'progress', '0 8', 'progress');
+    await expectCursor('.home-intro p', 'progress', '0 8', 'progress');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expectCursor('body', 'progress', '0 8', 'progress');
     await page.evaluate(() => document.documentElement.removeAttribute('data-navigation-loading'));
@@ -71,10 +71,10 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
     await page.emulateMedia({ forcedColors: 'active' });
     assert.equal(await cursor('body'), 'default');
     assert.equal(await cursor('a[href]'), 'pointer');
-    assert.equal(await cursor('.home-intro'), 'text');
+    assert.equal(await cursor('.home-intro p'), 'text');
 
     await page.emulateMedia({ forcedColors: 'none' });
-    await expectCursor('.cd-player button:disabled', 'default', '0 0', 'default');
+    await expectCursor('.site-footer [data-mini-player] button:disabled', 'default', '0 0', 'default');
   } finally {
     await page.close();
   }
@@ -193,7 +193,7 @@ test('the pinned header and footer span the viewport while detail articles stay 
         assert.equal(header.x, 0, path);
         assert.equal(header.width, layoutWidth, path);
         assert.deepEqual(footer, header, `${path} at ${width}: footer should match header width and position`);
-        // Center the article on the background grid with whole cells on either side.
+        // Center the article on the spacing grid with whole cells on either side.
         const cell = 8;
         const columnWidth = path.startsWith('/blog/') ? testimonials.width : Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
         assert.ok(Math.abs(article.width - columnWidth) < 1, `${path} at ${width}: article width ${article.width}`);
@@ -210,7 +210,7 @@ test('the pinned header and footer span the viewport while detail articles stay 
   }
 });
 
-test('collection borders and artwork stay on the paper grid as cards wrap', async () => {
+test('collection borders and artwork stay on the spacing grid as cards wrap', async () => {
   const page = await browser.newPage();
   try {
     for (const width of [1456, 1023, 390]) {
@@ -220,7 +220,7 @@ test('collection borders and artwork stay on the paper grid as cards wrap', asyn
       const { x, y, cell, edges } = await page.evaluate(() => ({
         x: document.body.getBoundingClientRect().width / 2,
         y: document.querySelector('main').getBoundingClientRect().top,
-        cell: parseFloat(getComputedStyle(document.body, '::before').backgroundSize),
+        cell: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grid-cell')) * parseFloat(getComputedStyle(document.documentElement).fontSize),
         edges: Array.from(document.querySelectorAll('.content-row, .content-preview'), el => el.getBoundingClientRect().toJSON()).filter(box => box.width),
       }));
       assert.ok(edges.length > 4);
@@ -241,13 +241,9 @@ test('the footer keeps page links on the right and hides extra badges on mobile'
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${origin}/`);
-      const extra = page.locator('.footer-extra-badges');
+      const extra = page.locator('.site-footer .construction-toggle');
       assert.equal(await extra.isVisible(), width === 1280);
-      if (width === 1280) {
-        assert.equal((await extra.boundingBox()).x, (await page.locator('.site-header .home').boundingBox()).x);
-      }
-
-      const links = page.locator('.footer-page-links');
+      const links = page.locator('.footer-badges');
       const webrings = await links.getByRole('link', { name: 'Webrings' }).boundingBox();
       const rss = await links.getByRole('link', { name: 'RSS Feed' }).boundingBox();
       const accessibility = await links.getByRole('link', { name: 'Accessibility statement' }).boundingBox();
@@ -258,7 +254,8 @@ test('the footer keeps page links on the right and hides extra badges on mobile'
       assert.equal(accessibility.y, rss.y);
       const rightInset = await page.locator('.site-footer').evaluate(el =>
         el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight));
-      assert.equal(accessibility.x + accessibility.width, rightInset);
+      const lastBadge = width === 1280 ? await extra.boundingBox() : accessibility;
+      assert.equal(lastBadge.x + lastBadge.width, rightInset);
     }
   } finally {
     await page.close();
@@ -316,7 +313,7 @@ test('the homepage holds its first-paint layout while the font and player script
     const fonts = new Promise(resolve => { releaseFonts = resolve; });
     const scripts = new Promise(resolve => { releaseScripts = resolve; });
     try {
-      await page.route('**/fonts/gohu-400-latin.woff2', async route => {
+      await page.route('https://cdn.fontshare.com/**/*.woff2', async route => {
         await fonts;
         await route.continue();
       });
@@ -334,16 +331,20 @@ test('the homepage holds its first-paint layout while the font and player script
       await page.locator('.site-footer').waitFor();
       await page.waitForFunction(() => document.querySelector('main') && getComputedStyle(document.querySelector('main')).display === 'flex');
       await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
-      const geometry = () => page.locator('.theme-toggle, .home-intro, .cd-player, .site-footer').evaluateAll(nodes =>
+      const geometry = () => page.locator('.theme-toggle, .home-intro, main .face, .site-footer').evaluateAll(nodes =>
         nodes.map(node => node.getBoundingClientRect().toJSON()));
       const before = await geometry();
-      const deck = page.locator('.cd-player');
-      assert.equal(await deck.locator('audio[controls]:visible').count(), 0, `native controls flashed at ${width}px`);
-      assert.ok(await deck.locator('[data-face][inert]').isVisible());
+      const [, intro, face] = before;
+      assert.ok(width >= 896 ? face.left >= intro.right : face.top >= intro.bottom, `portrait placement at ${width}px`);
+      assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily), /General Sans/);
+      assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el, '::before').content), 'none');
+      assert.equal(await page.locator('.site-header').evaluate(el => getComputedStyle(el).borderBottomWidth), '1px');
+      assert.equal(await page.locator('.site-footer').evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
+      assert.equal(await page.locator('.site-footer audio[controls]:visible').count(), 0, `native controls flashed at ${width}px`);
 
       releaseFonts();
       releaseScripts();
-      await deck.locator('[data-face]:not([inert])').waitFor();
+      await page.locator('[data-mini-player]:not([inert])').waitFor({ state: 'attached' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => document.readyState === 'complete');
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -357,12 +358,12 @@ test('the homepage holds its first-paint layout while the font and player script
   }
 });
 
-test('the nav CD player works on a direct visit and shares playback with the homepage rack', async () => {
+test('the footer CD player keeps playback across navigation and the switch to the drawer', async () => {
   const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
   try {
     await page.goto(`${origin}/blog/the-agent-shepherd/`);
     const mini = page.locator('[data-mini-player]');
-    const desktopMini = page.locator('.header-actions [data-mini-player]');
+    const desktopMini = page.locator('.site-footer [data-mini-player]');
     await desktopMini.waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     const play = mini.getByRole('button', { name: 'Play', exact: true });
@@ -374,13 +375,12 @@ test('the nav CD player works on a direct visit and shares playback with the hom
     await page.locator('header a.home').click();
     await page.waitForURL(`${origin}/`);
     await desktopMini.waitFor({ state: 'visible' });
-    const rack = page.locator('.cd-player');
-    await rack.getByRole('button', { name: 'Pause', exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await mini.count(), 1);
     assert.ok(await audio.evaluate((el, original) => el === original && !el.paused, originalAudio));
-    assert.equal(await rack.locator('[data-mode]').textContent(), 'PLAY');
+    assert.equal(await desktopMini.locator('.lcd [data-mode]').textContent(), 'PLAY');
     await page.waitForFunction(() => {
-      const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank], .cd-player [data-meter-bank]');
-      return banks.length === 4 && [...banks].every(bank => !getComputedStyle(bank).clipPath.includes('100%'));
+      const banks = document.querySelectorAll('[data-mini-player] [data-meter-bank]');
+      return banks.length === 2 && [...banks].every(bank => !getComputedStyle(bank).clipPath.includes('100%'));
     });
 
     await page.setViewportSize({ width: 320, height: 740 });
@@ -389,7 +389,33 @@ test('the nav CD player works on a direct visit and shares playback with the hom
     await mobileMini.waitFor({ state: 'visible' });
     await mobileMini.getByRole('button', { name: 'Pause', exact: true }).click();
     assert.ok(await audio.evaluate(el => el.paused));
-    await rack.locator('[data-mode]').filter({ hasText: 'PAUSE' }).waitFor();
+    await mobileMini.locator('[data-mode]').filter({ hasText: 'PAUSE' }).waitFor({ state: 'attached' });
+  } finally {
+    await page.close();
+  }
+});
+
+test('the desktop footer LCD reveals current track data on hover or transport focus', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`${origin}/`);
+    const mini = page.locator('.site-footer [data-mini-player]:not([inert])');
+    await mini.waitFor();
+    const lcd = mini.locator('.lcd');
+    assert.ok(await lcd.isHidden());
+    await mini.hover();
+    await lcd.waitFor({ state: 'visible' });
+    const [{ title }] = JSON.parse(await page.locator('#cd-playback').getAttribute('data-tracks'));
+    assert.equal(await lcd.locator('.track-title').textContent(), title);
+    assert.equal(await lcd.locator('[data-track]').textContent(), '01');
+    assert.equal(await lcd.locator('[data-time]').textContent(), '0:00');
+    assert.equal(await lcd.locator('[data-mode]').textContent(), 'STOP');
+    await page.mouse.move(0, 0);
+    await lcd.waitFor({ state: 'hidden' });
+    await mini.getByRole('button', { name: 'Play', exact: true }).focus();
+    await lcd.waitFor({ state: 'visible' });
+    await page.locator('header a.home').focus();
+    await lcd.waitFor({ state: 'hidden' });
   } finally {
     await page.close();
   }
@@ -407,7 +433,7 @@ test('the nav CD player keeps keyboard focus reachable across the responsive bre
     await play.waitFor({ state: 'visible' });
     await play.focus();
     await page.setViewportSize({ width: 800, height: 740 });
-    await page.locator('.header-actions [data-mini-player]').waitFor({ state: 'visible' });
+    await page.locator('.site-footer [data-mini-player]').waitFor({ state: 'visible' });
     assert.ok(await hasFocus(play), 'the same transport control keeps focus on desktop');
 
     await page.setViewportSize({ width: 390, height: 740 });
@@ -422,7 +448,6 @@ test('the homepage CD plays after visiting About and returning', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 740 }, colorScheme: 'dark' });
   try {
     await page.goto(`${origin}/`);
-    const deck = page.locator('.cd-player');
     const mini = page.locator('[data-mini-player]');
     const menu = page.getByRole('button', { name: 'Open menu' });
     const theme = page.getByRole('button', { name: 'Switch to light theme' });
@@ -447,9 +472,10 @@ test('the homepage CD plays after visiting About and returning', async () => {
     const originalAudio = await audio.elementHandle();
     const [{ src: firstSrc }, { src: selected, title: secondTitle }] =
       JSON.parse(await page.locator('#cd-playback').getAttribute('data-tracks'));
-    await deck.getByRole('button', { name: 'Next track' }).press('Space');
-    assert.equal(await deck.getByRole('status').textContent(), secondTitle);
-    const play = deck.getByRole('button', { name: 'Play', exact: true });
+    await menu.click();
+    await mini.getByRole('button', { name: 'Next track' }).press('Space');
+    assert.equal(await mini.getByRole('status').textContent(), secondTitle);
+    const play = mini.getByRole('button', { name: 'Play', exact: true });
     const playIcon = await play.locator('path').getAttribute('d');
     await play.press('Space');
     const waitForTrack = src => page.waitForFunction(path => {
@@ -457,19 +483,20 @@ test('the homepage CD plays after visiting About and returning', async () => {
       return !audio.paused && audio.currentTime > 0 && new URL(audio.currentSrc).pathname === path;
     }, src);
     await waitForTrack(selected);
-    assert.ok(await mini.isHidden());
+    assert.ok(await mini.locator('.lcd').isHidden());
     assert.equal(await play.locator('path').getAttribute('d'), playIcon);
     await play.press('Space');
     assert.equal(await audio.evaluate(el => el.paused), false);
-    await deck.getByRole('button', { name: 'Pause', exact: true }).press('Space');
+    await mini.getByRole('button', { name: 'Pause', exact: true }).press('Space');
     assert.ok(await audio.evaluate(el => el.paused && el.currentTime > 0));
     await play.press('Space');
     assert.equal(await audio.evaluate(el => el.paused), false);
     assert.equal(page.url(), `${origin}/`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.keyboard.press('Escape');
     await visitAbout();
     const assertPlayerLayout = async (mobile) => {
-      const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.site-header .header-actions');
+      const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.site-footer');
       await container.locator('[data-mini-player]').waitFor({ state: 'visible' });
       if (mobile) await page.waitForFunction(() =>
         getComputedStyle(document.querySelector('#site-nav .drawer-panel')).transform === 'none');
@@ -557,15 +584,20 @@ test('the homepage CD plays after visiting About and returning', async () => {
     const position = await audio.evaluate(el => el.currentTime);
     assert.ok(position > 0 && await audio.evaluate(el => el.paused));
 
+    await page.keyboard.press('Escape');
     await page.goBack();
     await page.waitForURL(`${origin}/`);
-    await play.waitFor({ state: 'visible' });
+    await page.locator('.home-intro').waitFor();
+    await page.locator('#site-nav [data-mini-player]').waitFor({ state: 'attached' });
     assert.ok(await mini.isHidden());
+    await menu.click();
+    await play.waitFor({ state: 'visible' });
     assert.ok(await audio.evaluate((el, original) => el === original, originalAudio));
     assert.deepEqual(await audio.evaluate(el => [new URL(el.currentSrc).pathname, el.paused, el.currentTime]),
       [selected, true, position]);
-    assert.equal(await deck.getByRole('status').textContent(), secondTitle);
-    assert.equal(await deck.locator('[data-mode]').textContent(), 'PAUSE');
+    assert.equal(await mini.locator('.lcd .track-title').textContent(), secondTitle);
+    assert.equal(await mini.locator('.lcd [data-track]').textContent(), '02');
+    assert.equal(await mini.locator('.lcd [data-mode]').textContent(), 'PAUSE');
   } finally {
     await page.close();
   }
@@ -573,10 +605,10 @@ test('the homepage CD plays after visiting About and returning', async () => {
   const fallback = await browser.newPage({ javaScriptEnabled: false });
   try {
     await fallback.goto(`${origin}/`);
-    assert.ok(await fallback.locator('.cd-player [data-face]').isHidden());
+    const playlist = fallback.locator('.site-footer noscript');
     assert.ok(await fallback.locator('[data-mini-player]').isHidden());
-    assert.ok(await fallback.locator('.cd-player audio[controls][src="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
-    assert.ok(await fallback.locator('.cd-player a[href="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
+    assert.ok(await playlist.locator('audio[controls][src="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
+    assert.ok(await playlist.locator('a[href="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
     for (const day of [20, 25, 26]) {
       const path = `/blog/music-journal-nov-${day}-2026/`;
       const mp3 = `/audio/audio-journal/Nov-${day}-2026.mp3`;
