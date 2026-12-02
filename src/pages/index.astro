@@ -11,12 +11,14 @@ import Layout from '../layouts/Layout.astro';
       <p>You can find most of my work on this website! I also upload some <a href="/blog">music</a> just for the site and collect <a href="/likes">links</a> to good things.</p>
     </div>
     <home-portrait>
-      <Face />
+      <Face followCursor />
     </home-portrait>
   </div>
 </Layout>
 
 <script>
+  import { clampedProgress } from '../utils/range';
+
   class HomePortrait extends HTMLElement {
     private listeners?: AbortController;
 
@@ -24,49 +26,67 @@ import Layout from '../layouts/Layout.astro';
       this.listeners = new AbortController();
       const { signal } = this.listeners;
       const motionEnabled = () => document.documentElement.dataset.motion === 'on';
-      let pointer: PointerEvent | undefined;
+      const drawing = this.querySelector('svg > path')!;
+      const horizontal = this.querySelector('[data-gaze-x]')!;
+      const vertical = this.querySelector('[data-gaze-y]')!;
+      let pointer: { x: number; y: number } | undefined;
       let frame = 0;
+
+      const restPose = () => {
+        this.style.removeProperty('--face-tilt');
+        drawing.removeAttribute('filter');
+      };
 
       const reset = () => {
         pointer = undefined;
         cancelAnimationFrame(frame);
         frame = 0;
-        this.style.removeProperty('--face-tilt');
+        restPose();
       };
 
-      const scheduleTilt = () => {
+      const updatePose = () => {
         if (!pointer || frame) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
           if (!pointer) return;
           // Measure the stationary wrapper, not the SVG we're tilting.
           const { left, top, width, height } = this.getBoundingClientRect();
-          const x = pointer.clientX - (left + width / 2);
-          const y = pointer.clientY - (top + height / 2);
+          const x = pointer.x - (left + width / 2);
+          const y = pointer.y - (top + height / 2);
           const distance = Math.hypot(x, y);
           const near = Math.min(width, height) / 2;
-          const falloff = Math.max(0, Math.min(1, 1 - (distance - near) / 180));
+          const falloff = 1 - clampedProgress(distance, near, near + 180);
           if (falloff === 0 || near === 0) {
-            this.style.removeProperty('--face-tilt');
+            restPose();
             return;
           }
           // The portrait faces left: clockwise lifts its chin toward a pointer above it.
           const tilt = (0.75 * x - 3 * y) / Math.max(distance, near);
           this.style.setProperty('--face-tilt', `${tilt * falloff}deg`);
+
+          // Eye midpoint (93, 205) in the centered 350 × 500 SVG viewBox.
+          const unit = Math.min(width / 350, height / 500);
+          const gazeX = x - (93 - 175) * unit;
+          const gazeY = y - (205 - 250) * unit;
+          const reach = Math.max(Math.hypot(gazeX, gazeY), 65 * unit);
+          // Displacement samples in reverse: -10 shifts the lightest ink mask by +5 units.
+          horizontal.setAttribute('scale', String(-10 * gazeX / reach * falloff));
+          vertical.setAttribute('scale', String(-7 * gazeY / reach * falloff));
+          drawing.setAttribute('filter', 'url(#home-face-gaze)');
         });
       };
 
       window.addEventListener('pointermove', (event) => {
         if (event.pointerType !== 'mouse' || !motionEnabled()) return;
-        pointer = event;
-        scheduleTilt();
+        pointer = { x: event.clientX, y: event.clientY };
+        updatePose();
       }, { signal, passive: true });
       window.addEventListener('pointerout', (event) => {
         if (event.pointerType === 'mouse' && !event.relatedTarget) reset();
       }, { signal });
       window.addEventListener('blur', reset, { signal });
-      window.addEventListener('scroll', scheduleTilt, { signal, passive: true });
-      window.addEventListener('resize', scheduleTilt, { signal });
+      window.addEventListener('scroll', updatePose, { signal, passive: true });
+      window.addEventListener('resize', updatePose, { signal });
       document.addEventListener('site-motion-change', reset, { signal });
       signal.addEventListener('abort', reset, { once: true });
     }

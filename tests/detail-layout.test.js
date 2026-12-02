@@ -358,6 +358,29 @@ test('plain blog posts do not load cassette player styles', async () => {
   }
 });
 
+test('the homepage portrait tracks from a stationary frame and releases outside its range', async () => {
+  const page = await browser.newPage({ viewport: desktopViewport, reducedMotion: 'no-preference' });
+  try {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => customElements.whenDefined('home-portrait'));
+    const frame = page.locator('home-portrait');
+    const drawing = frame.locator('svg > path');
+    const bounds = await frame.boundingBox();
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x - 100, y - 80);
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('home-portrait svg')).rotate) > 0);
+    assert.ok(await drawing.getAttribute('filter'));
+    assert.deepEqual(await frame.boundingBox(), bounds);
+
+    await page.mouse.move(1, 1);
+    await page.waitForFunction(() => !document.querySelector('home-portrait svg > path').hasAttribute('filter'));
+    assert.equal(await frame.evaluate(el => el.style.getPropertyValue('--face-tilt')), '');
+  } finally {
+    await page.close();
+  }
+});
+
 test('the homepage holds its first-paint layout while the font and player scripts load', async () => {
   for (const width of [390, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });

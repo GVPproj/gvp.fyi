@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -20 440 540">
+  <!-- In the portrait's coordinates: neutral gray holds the ink still;
+       red and green control horizontal and vertical displacement respectively. -->
+  <defs>
+    <radialGradient id="pupil">
+      <stop offset="0.3" stop-color="#ffff80"/>
+      <stop offset="1" stop-color="#808080"/>
+    </radialGradient>
+    <radialGradient id="brow">
+      <stop stop-color="#98c080"/>
+      <stop offset="1" stop-color="#808080"/>
+    </radialGradient>
+  </defs>
+  <path fill="#808080" d="M-40-20h440v540H-40z"/>
+  <g fill="url(#brow)">
+    <ellipse cx="47" cy="175" rx="36" ry="15"/>
+    <ellipse cx="147" cy="182" rx="53" ry="16"/>
+  </g>
+  <g fill="url(#pupil)">
+    <ellipse cx="36" cy="201" rx="18" ry="14"/>
+    <ellipse cx="150" cy="209" rx="21" ry="13"/>
+  </g>
+</svg>
