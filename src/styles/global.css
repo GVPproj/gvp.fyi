@@ -27,20 +27,19 @@
   font-size: 100%;
   color-scheme: dark;
 
-  /* Ghostty Atom One Dark with brighter text. Both palettes are based on
-     mbadolato/iTerm2-Color-Schemes (ghostty, 39d0d4d). */
-  --color-background: #21252b;
-  --color-surface: #2c3037;
-  --color-code-border: #363a41;
-  --color-foreground: #d5d9df;
-  --color-text-muted: #8f96a1;
-  --color-accent: #6bb5c1;
-  --color-accent-secondary: #74b0e3;
-  --color-highlight: #c678dd;
-  --color-border: #191c20;
-  --color-border-muted: #4d525a;
+  /* Light and dark palettes inspired by Josh W. Comeau. */
+  --color-background: #101226;
+  --color-surface: #1e2440;
+  --color-code-border: #384564;
+  --color-foreground: #f5f5ff;
+  --color-text-muted: #b2b7d3;
+  --color-accent: #ff80bd;
+  --color-accent-secondary: #a6a9ff;
+  --color-highlight: #82dcff;
+  --color-border: #555d83;
+  --color-border-muted: #3b4463;
   --color-divider: color-mix(in srgb, var(--color-border-muted) 60%, var(--color-text-muted));
-  --color-shadow: #121418;
+  --color-shadow: #080914;
 
   --navigation-timing: 265ms ease-out;
   --font-sans: 'General Sans', system-ui, sans-serif;
@@ -57,17 +56,17 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-background: #fafafa;
-  --color-surface: #eaebeb;
-  --color-code-border: #ddddde;
-  --color-foreground: #383a42;
-  --color-text-muted: #5f6067;
-  --color-accent: #0f729e;
-  --color-accent-secondary: #3152c7;
-  --color-highlight: #950095;
-  --color-border: #696a70;
-  --color-border-muted: #bcbdbf;
-  --color-shadow: #999a9e;
+  --color-background: #fff;
+  --color-surface: #e2f4fc;
+  --color-code-border: #b1d7ea;
+  --color-foreground: #0a0b10;
+  --color-text-muted: #516578;
+  --color-accent: #ba0054;
+  --color-accent-secondary: #4242fa;
+  --color-highlight: #400e8e;
+  --color-border: #7796ae;
+  --color-border-muted: #c8dce6;
+  --color-shadow: #8198b2;
 }
 
 /* Random dissolve (page-transitions.style): reveal scattered pixels.
