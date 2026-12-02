@@ -13,7 +13,7 @@ document.addEventListener('astro:after-swap', () => {
   outgoing = undefined
   const item = document.querySelector<HTMLElement>(activeItem)
   if (!item || !from?.width || document.documentElement.dataset.motion !== 'on'
-    || !matchMedia('(min-width: 48rem)').matches) return
+    || !document.querySelector<HTMLElement>('.site-header .desktop')?.offsetWidth) return
 
   const to = item.getBoundingClientRect()
   if (!to.width || (from.left === to.left && from.width === to.width)) return

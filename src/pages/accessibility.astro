@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 ---
 
-<Layout title="Accessibility statement" description="How I check accessibility on gvp.fyi and how to report a barrier." collection>
+<Layout title="Accessibility statement" description="How I check accessibility on gvp.fyi and how to report a barrier." collection readingColumn>
   <h1 class="collection-heading">Accessibility statement</h1>
   <div class="statement-copy">
     <p>Accessibility shapes how I build things. On this site, that means readability and ease of interaction so that I can share the things I love with everyone.</p>
@@ -18,7 +18,6 @@ import Layout from '../layouts/Layout.astro';
 <style>
   .statement-copy {
     width: 100%;
-    max-width: var(--reading-column-width);
     text-align: start;
     line-height: 1.5;
   }

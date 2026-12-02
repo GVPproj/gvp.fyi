@@ -29,11 +29,11 @@ import Transport from './Transport.astro';
   section > :global(.meter) { grid-area: meter; }
   section :global(button) { display: grid; place-items: center; }
   .lcd { display: none; }
-  @media (width >= 48rem) {
-    :global(.site-footer) > section { position: relative; }
-    :global(.site-footer) > section > .lcd {
+  @media (width >= 83.25rem) {
+    section { position: relative; }
+    .lcd {
       position: absolute;
-      inset: auto 0 100%;
+      inset: 100% 0 auto;
       z-index: 1;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -48,10 +48,10 @@ import Transport from './Transport.astro';
       text-align: left;
       visibility: hidden;
       opacity: 0;
-      translate: 0 .75rem;
-      clip-path: inset(0 0 .75rem);
+      translate: 0 -.75rem;
+      clip-path: inset(.75rem 0 0);
     }
-    :global(.site-footer) > section:is(:hover, :focus-within) > .lcd {
+    section:is(:hover, :focus-within) > .lcd {
       visibility: visible;
       opacity: 1;
       translate: 0 0;
@@ -71,7 +71,7 @@ import Transport from './Transport.astro';
     section { --transport-height: 2rem; }
     section :global(.meter) { height: 1.5rem; }
   }
-  @media (width < 48rem) {
+  @media (width < 83.25rem) {
     section {
       --transport-height: 2.75rem;
       grid-template-columns: minmax(0, 1fr);

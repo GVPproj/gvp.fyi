@@ -21,6 +21,6 @@ const rows = getCollectionOverview('radio', await getRadioEpisodes());
 </Layout>
 
 <style>
-  .radio-episodes { width: 100%; max-width: 87rem; text-align: left; display: grid; gap: 1.5rem; }
+  .radio-episodes { width: 100%; max-width: var(--collection-max-width); text-align: left; display: grid; gap: 1.5rem; }
   :global(main:has(.radio-episodes)) { justify-content: flex-start; }
 </style>

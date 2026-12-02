@@ -197,7 +197,7 @@ test('publication rejects invalid recording metadata and non-recording listening
   await build();
 });
 
-test('desktop and mobile navigation support the published keyboard journey', { timeout: 60_000 }, async () => {
+test('desktop, intermediate and mobile navigation support the published keyboard journey', { timeout: 60_000 }, async () => {
   const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
   const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
@@ -247,6 +247,11 @@ test('desktop and mobile navigation support the published keyboard journey', { t
         await tabTo(player.getByRole('button', { name, exact: true }));
       }
     };
+    const tabThroughBadges = async badges => {
+      for (const name of ['Webrings', 'RSS Feed', 'Accessibility statement']) {
+        await tabTo(namedLink(badges, name));
+      }
+    };
     const assertFocusOutline = async target => {
       assert.equal(await target.evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
     };
@@ -260,7 +265,7 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await desktopRadio.getAttribute('aria-current'), 'page');
 
     const items = desktop.getByRole('link');
-    for (const width of [1440, 768]) {
+    for (const width of [1440, 1332]) {
       await tab.setViewportSize({ width, height: 1000 });
       await tab.evaluate(() => document.fonts.ready);
       const boxes = await items.evaluateAll(elements => elements.map(element => {
@@ -291,13 +296,18 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await shortcutOpacity(), '0');
     await home.focus();
     for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
-    const motion = tab.getByRole('button', { name: /^Turn motion (on|off)$/ });
-    await tabTo(motion);
-    await tabTo(tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
+    const actions = tab.locator('.site-header .header-actions');
+    const tabThroughPreferences = async preferences => {
+      await tabTo(preferences.getByRole('button', { name: /^Turn motion (on|off)$/ }));
+      await tabTo(preferences.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
+    };
+    const headerBadges = actions.locator('.header-badges');
+    await tabThroughPreferences(actions.locator('.header-preferences'));
+    await tabThroughPlayer(actions);
+    await tabThroughBadges(headerBadges);
     await tabTo(episodeLink);
     await tabTo(shortcut);
     assert.equal(await shortcutOpacity(), '1');
-    await tabThroughPlayer(tab.locator('.site-footer'));
     await episodeLink.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
@@ -308,33 +318,68 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await tab.getByText('Sources', { exact: true }).count(), 0);
     assert.equal(await tab.getByRole('link', { name: 'Listen on Mixcloud', exact: true }).getAttribute('href'), listeningUrl);
 
-    await tab.setViewportSize({ width: 390, height: 844 });
     const openMenu = tab.getByRole('button', { name: 'Open menu', exact: true });
     const drawer = tab.locator('#site-nav');
+    const drawerPanel = drawer.locator('.drawer-panel');
+    const drawerBadges = drawer.locator('.drawer-badges');
     const mobile = tab.getByRole('navigation', { name: 'Mobile navigation', exact: true });
     const closeMenu = drawer.getByRole('button', { name: 'Close menu', exact: true });
-    const theme = tab.getByRole('button', { name: /^Switch to (light|dark) theme$/ });
     const mobileRadio = namedLink(mobile, 'Radio');
     const isDrawerOpen = () => drawer.evaluate(element => element.matches(':popover-open'));
     const scrollLock = () => tab.evaluate(() => document.documentElement.style.overflow);
+    for (const width of [1331, 768]) {
+      await tab.setViewportSize({ width, height: 844 });
+      await home.focus();
+      for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
+      await tabTo(openMenu);
+      await tab.keyboard.press('Enter');
+      assert.ok(await isDrawerOpen());
+      assert.ok(await mobile.isHidden());
+      assert.equal(await scrollLock(), '');
+      const trigger = await openMenu.boundingBox();
+      const panel = await drawer.boundingBox();
+      const gap = panel.y - (trigger.y + trigger.height);
+      assert.ok(gap >= -1 && gap <= 16 && Math.abs(panel.x + panel.width - trigger.x - trigger.width) <= 1,
+        `at ${width}px expected panel ${JSON.stringify(panel)} directly below hamburger ${JSON.stringify(trigger)}`);
+      assert.ok(panel.width < width / 2 && panel.y + panel.height < 844, 'compact, not a full-height drawer');
+      assert.deepEqual(await drawer.evaluate(el => {
+        const backdrop = getComputedStyle(el, '::backdrop');
+        return [backdrop.backgroundColor, backdrop.backdropFilter];
+      }), ['rgba(0, 0, 0, 0)', 'none']);
+      const preferences = drawer.locator('.drawer-preferences');
+      await tabThroughPreferences(preferences);
+      await tabThroughPlayer(drawer);
+      await tabThroughBadges(drawerBadges);
+      await tab.keyboard.press('Escape');
+      assert.ok(!await isDrawerOpen());
+      await assertFocused(openMenu);
+      await openMenu.click();
+      assert.ok(await isDrawerOpen());
+      await tab.mouse.click(1, 843);
+      assert.ok(!await isDrawerOpen(), 'outside click dismisses the utilities');
+    }
+
+    await tab.setViewportSize({ width: 767, height: 844 });
     assert.equal(await desktop.isVisible(), false);
     assert.equal(await mobile.isVisible(), false);
+    assert.ok(await headerBadges.isHidden());
+    assert.ok(await actions.locator('.header-preferences').isHidden());
     await home.focus();
-    await tabTo(motion);
-    await tabTo(theme);
     await tabTo(openMenu);
     await assertFocusOutline(openMenu);
     await tab.keyboard.press('Enter');
     assert.equal(await isDrawerOpen(), true);
     assert.equal(await scrollLock(), 'hidden');
     assert.equal(await drawer.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
-    assert.equal(await drawer.locator('.drawer-panel').evaluate(element => getComputedStyle(element).transitionDuration), '0s');
+    assert.equal(await drawerPanel.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
     const mobileBoxes = await mobile.getByRole('link').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
     assert.equal(mobileBoxes.length, mobileLinks.length);
     assert.ok(mobileBoxes.every((y, index) => index === 0 || y > mobileBoxes[index - 1]));
     await assertFocused(closeMenu);
     for (const [name] of mobileLinks) await tabTo(namedLink(mobile, name));
-    await tabThroughPlayer(drawer);
+    await tabThroughPreferences(drawerPanel.locator('.drawer-preferences'));
+    await tabThroughPlayer(drawerPanel);
+    await tabThroughBadges(drawerBadges);
     await tab.keyboard.press('Escape');
     assert.equal(await isDrawerOpen(), false);
     assert.equal(await scrollLock(), '');
@@ -352,6 +397,7 @@ test('desktop and mobile navigation support the published keyboard journey', { t
     assert.equal(await isDrawerOpen(), false);
     assert.equal(await scrollLock(), '');
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await tab.setViewportSize({ width: 390, height: 844 });
     const preview = await tab.locator('.content-preview').first().boundingBox();
     assert.ok(Math.abs(preview.width - preview.height) < 1);
     await openMenu.focus();

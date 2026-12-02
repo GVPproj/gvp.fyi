@@ -64,7 +64,7 @@ test('an offline build publishes the complete RSS catalogue with local canonical
   }
 });
 
-test('every content page advertises RSS and exposes a native footer subscription link', async () => {
+test('every content page advertises RSS and renders native subscription links in the header and drawer', async () => {
   const output = join(workspace.directory, 'dist');
   const pages = (await readdir(output, { recursive: true })).filter(path => path.endsWith('.html'));
   assert.ok(pages.length > 100);
@@ -73,12 +73,15 @@ test('every content page advertises RSS and exposes a native footer subscription
     if (document.querySelector('meta[http-equiv="refresh"]')) continue;
     const discovery = document.querySelector('head link[rel="alternate"][type="application/rss+xml"]');
     assert.equal(discovery?.getAttribute('href'), 'https://gvp.fyi/rss.xml', path);
-    const link = document.querySelector('footer a[href="/rss.xml"]');
-    assert.ok(link, path);
-    assert.equal(link.querySelector('img')?.getAttribute('alt'), 'RSS Feed', path);
-    assert.equal(link.getAttribute('target'), '_blank', path);
-    assert.equal(link.hasAttribute('tabindex'), false, path);
-    assert.equal(link.hasAttribute('data-astro-reload'), true, path);
+    for (const badges of ['.site-header .header-actions .header-badges', '#site-nav .drawer-badges']) {
+      const links = document.querySelectorAll(`${badges} a[href="/rss.xml"]`);
+      assert.equal(links.length, 1, `${path}: ${badges}`);
+      const [link] = links;
+      assert.equal(link.querySelector('img')?.getAttribute('alt'), 'RSS Feed', path);
+      assert.equal(link.getAttribute('target'), '_blank', path);
+      assert.equal(link.hasAttribute('tabindex'), false, path);
+      assert.equal(link.hasAttribute('data-astro-reload'), true, path);
+    }
   }
 });
 
@@ -185,14 +188,28 @@ test('RSS subscription works with keyboard alone, no JavaScript and reduced moti
       const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce', viewport: { width, height: 844 } });
       const tab = await context.newPage();
       await tab.goto(articleURL);
-      const link = tab.locator('footer').getByRole('link', { name: 'RSS Feed', exact: true });
-      assert.equal(await link.count(), 1);
-      const focusedLink = link.and(tab.locator(':focus'));
-      for (let step = 0; step < 30; step++) {
-        await tab.keyboard.press('Tab');
-        if (await focusedLink.count()) break;
+      const tabUntilFocused = async target => {
+        const focused = target.and(tab.locator(':focus'));
+        for (let step = 0; step < 30; step++) {
+          await tab.keyboard.press('Tab');
+          if (await focused.count()) return;
+        }
+        assert.fail(`${target} should receive Tab focus at ${width}px`);
+      };
+      const headerBadges = tab.locator('.site-header .header-actions .header-badges');
+      const drawer = tab.locator('#site-nav');
+      let badges = headerBadges;
+      if (width === 390) {
+        assert.equal(await headerBadges.isVisible(), false);
+        assert.equal(await drawer.isVisible(), false);
+        await tabUntilFocused(tab.getByRole('button', { name: 'Open menu', exact: true }));
+        await tab.keyboard.press('Enter');
+        assert.equal(await tab.locator('#site-nav:popover-open').count(), 1);
+        badges = drawer.locator('.drawer-badges');
       }
-      assert.equal(await focusedLink.count(), 1, `RSS link should receive Tab focus at ${width}px`);
+      const link = badges.getByRole('link', { name: 'RSS Feed', exact: true });
+      assert.equal(await link.count(), 1);
+      await tabUntilFocused(link);
       assert.notEqual(await link.evaluate(element => getComputedStyle(element).outlineStyle), 'none');
       assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const [popup, response] = await Promise.all([

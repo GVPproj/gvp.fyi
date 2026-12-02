@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createBuildFixture } from './build-fixture.js';
 
+const desktopViewport = { width: 1440, height: 900 };
 let workspace, server, browser, origin;
 before(async () => {
   if (process.env.LAYOUT_TEST_ORIGIN) {
@@ -38,7 +39,7 @@ after(async () => {
 });
 
 test('Themed cursors preserve interaction states and native fallbacks', async () => {
-  const page = await browser.newPage({ colorScheme: 'dark' });
+  const page = await browser.newPage({ viewport: desktopViewport, colorScheme: 'dark' });
   try {
     await page.goto(`${origin}/`);
     const cursor = selector => page.locator(selector).first().evaluate(element => getComputedStyle(element).cursor);
@@ -74,7 +75,7 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
     assert.equal(await cursor('.home-intro p'), 'text');
 
     await page.emulateMedia({ forcedColors: 'none' });
-    await expectCursor('.site-footer [data-mini-player] button:disabled', 'default', '0 0', 'default');
+    await expectCursor('.header-actions [data-mini-player] button:disabled', 'default', '0 0', 'default');
   } finally {
     await page.close();
   }
@@ -89,8 +90,8 @@ test('Themed cursors preserve interaction states and native fallbacks', async ()
   }
 });
 
-test('The navbar theme toggle follows system preference until overridden and remembers the choice', async () => {
-  const page = await browser.newPage({ colorScheme: 'light', reducedMotion: 'reduce' });
+test('The theme toggle follows system preference until overridden and remembers the choice', async () => {
+  const page = await browser.newPage({ viewport: desktopViewport, colorScheme: 'light', reducedMotion: 'reduce' });
   try {
     await page.goto(`${origin}/`);
     const root = page.locator('html');
@@ -113,17 +114,19 @@ test('The navbar theme toggle follows system preference until overridden and rem
     assert.equal(await darkAction.evaluate(button => button === document.activeElement), true);
 
     await page.setViewportSize({ width: 390, height: 844 });
+    const openMenu = page.getByRole('button', { name: 'Open menu' });
+    await openMenu.click();
     await darkAction.click();
     assert.equal(await root.getAttribute('data-theme'), 'dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await page.evaluate(() => document.addEventListener('astro:after-swap', () => {
       document.body.dataset.themeAtSwap = document.documentElement.dataset.theme;
     }, { once: true }));
-    await page.getByRole('button', { name: 'Open menu' }).click();
     await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Radio', exact: true }).click();
     await page.waitForURL('**/radio/');
     assert.equal(await page.locator('body').getAttribute('data-theme-at-swap'), 'dark');
     await page.reload();
+    await openMenu.click();
     await lightAction.waitFor();
     assert.equal(await root.getAttribute('data-theme'), 'dark');
   } finally {
@@ -132,12 +135,12 @@ test('The navbar theme toggle follows system preference until overridden and rem
 });
 
 test('motion follows the system until toggled, then stays off across navigation and reload', async () => {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const page = await browser.newPage({ viewport: desktopViewport, reducedMotion: 'reduce' });
   try {
     await page.goto(`${origin}/`);
     const turnOn = page.getByRole('button', { name: 'Turn motion on' });
     const turnOff = page.getByRole('button', { name: 'Turn motion off' });
-    const animation = () => page.locator('.motion-toggle rect').first().evaluate(el => getComputedStyle(el).animationName);
+    const animation = () => page.locator('.motion-toggle:visible rect').first().evaluate(el => getComputedStyle(el).animationName);
     await turnOn.waitFor();
     assert.equal(await animation(), 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -147,9 +150,6 @@ test('motion follows the system until toggled, then stays off across navigation 
     await turnOn.waitFor();
     assert.equal(await animation(), 'none');
     assert.equal(await page.locator('.home .sig path').first().evaluate(el => getComputedStyle(el).animationName), 'none');
-    await page.getByRole('button', { name: 'Under construction: toggle construction worker' }).click();
-    assert.equal(await page.locator('#construction-worker .still-frame').isVisible(), true);
-    assert.equal(await page.locator('#construction-worker .animated-frame').isVisible(), false);
     await page.locator('.desktop').getByRole('link', { name: 'Radio', exact: true }).click();
     await page.waitForURL('**/radio/');
     await turnOn.waitFor();
@@ -161,7 +161,7 @@ test('motion follows the system until toggled, then stays off across navigation 
   }
 });
 
-test('the pinned header and footer span the viewport while detail articles stay centered', async () => {
+test('the pinned header spans the viewport while detail articles stay centered', async () => {
   const page = await browser.newPage();
   // No external embeds are needed to measure the local layout.
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -172,27 +172,39 @@ test('the pinned header and footer span the viewport while detail articles stay 
       const testimonials = await page.locator('#testimonials').boundingBox();
       await page.goto(`${origin}/accessibility/`);
       const statement = page.locator('.statement-copy');
-      assert.equal(await page.locator('main').evaluate(el => getComputedStyle(el).maxWidth), 'none');
       const statementBox = await statement.boundingBox();
       assert.equal(statementBox.width, testimonials.width);
       assert.equal(statementBox.x, testimonials.x);
       assert.equal(await statement.evaluate(el => getComputedStyle(el).textAlign), 'start');
-      assert.equal(await page.locator('main h1').evaluate(el => getComputedStyle(el).textAlign), 'center');
+      const statementHeading = page.locator('main h1');
+      assert.equal((await statementHeading.boundingBox()).x, statementBox.x);
+      assert.equal(await statementHeading.evaluate(el => getComputedStyle(el).textAlign), 'start');
+      assert.equal(await statementHeading.evaluate(el => getComputedStyle(el).fontWeight), '500');
+
+      await page.goto(`${origin}/blog/`);
+      for (const heading of await page.locator('main h2').all()) {
+        assert.equal((await heading.boundingBox()).x, statementBox.x);
+        assert.equal(await heading.evaluate(el => getComputedStyle(el).textAlign), 'start');
+      }
+      for (const link of await page.locator('main li a').all()) {
+        assert.equal((await link.boundingBox()).x, statementBox.x);
+        assert.equal(await link.evaluate(el => getComputedStyle(el).textAlign), 'start');
+      }
       for (const path of ['/likes/john-heward/', '/music/the-lookout/', '/software/tipbox/', '/radio/afw-2026-10-20/', '/blog/the-agent-shepherd/']) {
         await page.goto(`${origin}${path}`);
         await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('main article h1').evaluate(el => getComputedStyle(el).textAlign), 'center', path);
-        const boxes = await page.locator('.site-header, main article, .site-footer').evaluateAll(elements => elements.map(element => {
+        assert.equal(await page.locator('main article h1').evaluate(el => getComputedStyle(el).textAlign), 'start', path);
+        const boxes = await page.locator('.site-header, main article').evaluateAll(elements => elements.map(element => {
           const { x, width } = element.getBoundingClientRect();
           return { x, width };
         }));
-        assert.equal(boxes.length, 3, path);
-        const [header, article, footer] = boxes;
+        assert.equal(boxes.length, 2, path);
+        const [header, article] = boxes;
         // The root layout box excludes the reserved scrollbar gutter.
         const layoutWidth = await page.locator('html').evaluate(el => el.getBoundingClientRect().width);
         assert.equal(header.x, 0, path);
         assert.equal(header.width, layoutWidth, path);
-        assert.deepEqual(footer, header, `${path} at ${width}: footer should match header width and position`);
+        assert.equal(await page.locator('footer.site-footer').count(), 0, path);
         // Center the article on the spacing grid with whole cells on either side.
         const cell = 8;
         const columnWidth = path.startsWith('/blog/') ? testimonials.width : Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
@@ -210,10 +222,10 @@ test('the pinned header and footer span the viewport while detail articles stay 
   }
 });
 
-test('collection borders and artwork stay on the spacing grid as cards wrap', async () => {
+test('music rows stay aligned with the signature and header controls fit the viewport', async () => {
   const page = await browser.newPage();
   try {
-    for (const width of [1456, 1023, 390]) {
+    for (const width of [1921, 1456, 1332, 1331, 1023, 768, 767, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${origin}/music/`);
       await page.evaluate(() => document.fonts.ready);
@@ -224,6 +236,45 @@ test('collection borders and artwork stay on the spacing grid as cards wrap', as
         edges: Array.from(document.querySelectorAll('.content-row, .content-preview'), el => el.getBoundingClientRect().toJSON()).filter(box => box.width),
       }));
       assert.ok(edges.length > 4);
+      const row = edges[0];
+      const signature = await page.locator('.site-header .home .sig').boundingBox();
+      assert.equal(signature.x, row.left, `signature inset at ${width}px`);
+      const desktop = width >= 1332;
+      const badges = page.locator('.header-badges');
+      const preferences = page.locator('.header-preferences');
+      const menu = page.getByRole('button', { name: 'Open menu' });
+      if (desktop) {
+        assert.ok(await menu.isHidden());
+        const player = await page.locator('.header-actions [data-mini-player]').boundingBox();
+        const nav = await page.locator('nav.desktop').boundingBox();
+        assert.ok(signature.x + signature.width <= nav.x);
+        const badgeBox = await badges.boundingBox();
+        assert.ok(player.x + player.width <= badgeBox.x, `player is to the left of the badges at ${width}px`);
+        const rightEdge = await page.locator('.site-header').evaluate(header =>
+          header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight));
+        assert.equal(badgeBox.x + badgeBox.width, rightEdge, `controls align to the right at ${width}px`);
+        const middle = signature.y + signature.height / 2;
+        for (const box of [nav, player, badgeBox]) assert.ok(box.y <= middle && middle <= box.y + box.height, `single header row at ${width}px`);
+        let right = nav.x + nav.width;
+        for (const setting of ['motion', 'theme']) {
+          const box = await preferences.locator(`[data-${setting}-toggle]`).boundingBox();
+          assert.ok(box && right <= box.x && box.x + box.width <= player.x, `${setting} fits between navigation and player at ${width}px`);
+          assert.equal(box.y + box.height / 2, player.y + player.height / 2);
+          right = box.x + box.width;
+        }
+      } else {
+        assert.ok(await preferences.isHidden());
+        const box = await menu.boundingBox();
+        const nav = await page.locator('.site-header nav.desktop').boundingBox();
+        if (width >= 768) {
+          assert.ok(nav && signature.x + signature.width <= nav.x && nav.x + nav.width <= box.x, `inline navigation fits at ${width}px`);
+        } else {
+          assert.deepEqual(await page.locator('.site-header :is(a,button):visible').evaluateAll(nodes => nodes.map(el => el.tagName)), ['A', 'BUTTON']);
+        }
+        assert.ok(signature.x + signature.width <= box.x && box.x + box.width <= width);
+        assert.ok(box.y <= signature.y + signature.height / 2 && signature.y + signature.height / 2 <= box.y + box.height);
+        assert.ok(await badges.isHidden());
+      }
       for (const box of edges) {
         for (const offset of [box.left - x, box.right - x, box.top - y, box.bottom - y]) {
           assert.ok(Math.abs(offset - Math.round(offset / cell) * cell) < 0.1, `off-grid edge at ${width}px: ${offset}`);
@@ -235,27 +286,28 @@ test('collection borders and artwork stay on the spacing grid as cards wrap', as
   }
 });
 
-test('the footer keeps page links on the right and hides extra badges on mobile', async () => {
-  const page = await browser.newPage();
+test('the three badges fit in the desktop header and remain available in both menu layouts', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
   try {
-    for (const width of [1280, 390]) {
+    for (const width of [1332, 1331, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${origin}/`);
-      const extra = page.locator('.site-footer .construction-toggle');
-      assert.equal(await extra.isVisible(), width === 1280);
-      const links = page.locator('.footer-badges');
+      assert.equal(await page.getByRole('button', { name: /Under construction/ }).count(), 0);
+      if (width < 1332) await page.getByRole('button', { name: 'Open menu' }).click();
+      const links = page.locator('.site-badges:visible');
+      assert.equal(await links.getByRole('link').count(), 3);
       const webrings = await links.getByRole('link', { name: 'Webrings' }).boundingBox();
       const rss = await links.getByRole('link', { name: 'RSS Feed' }).boundingBox();
       const accessibility = await links.getByRole('link', { name: 'Accessibility statement' }).boundingBox();
       const gap = await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap));
       assert.equal(rss.x, webrings.x + webrings.width + gap);
       assert.equal(rss.y, webrings.y);
-      assert.equal(accessibility.x, rss.x + rss.width + gap);
-      assert.equal(accessibility.y, rss.y);
-      const rightInset = await page.locator('.site-footer').evaluate(el =>
-        el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight));
-      const lastBadge = width === 1280 ? await extra.boundingBox() : accessibility;
-      assert.equal(lastBadge.x + lastBadge.width, rightInset);
+      if (width === 1332) {
+        assert.equal(accessibility.x, rss.x + rss.width + gap);
+        assert.equal(accessibility.y, rss.y);
+      } else if (width < 768) {
+        assert.ok(accessibility.y > rss.y);
+      }
     }
   } finally {
     await page.close();
@@ -328,19 +380,21 @@ test('the homepage holds its first-paint layout while the font and player script
         }).observe({ type: 'layout-shift', buffered: true });
       });
       await page.goto(`${origin}/`, { waitUntil: 'commit' });
-      await page.locator('.site-footer').waitFor();
+      await page.locator('.site-header').waitFor();
       await page.waitForFunction(() => document.querySelector('main') && getComputedStyle(document.querySelector('main')).display === 'flex');
       await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
-      const geometry = () => page.locator('.theme-toggle, .home-intro, main .face, .site-footer').evaluateAll(nodes =>
-        nodes.map(node => node.getBoundingClientRect().toJSON()));
+      const geometry = () => Promise.all([
+        page.locator('.site-header, .home-intro, main .face').evaluateAll(nodes =>
+          nodes.map(node => node.getBoundingClientRect().toJSON())),
+        page.locator(width < 1332 ? '.menu-toggle' : '.header-preferences .theme-toggle').boundingBox(),
+      ]);
       const before = await geometry();
-      const [, intro, face] = before;
+      const [[, intro, face]] = before;
       assert.ok(width >= 896 ? face.left >= intro.right : face.top >= intro.bottom, `portrait placement at ${width}px`);
       assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily), /General Sans/);
       assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el, '::before').content), 'none');
       assert.equal(await page.locator('.site-header').evaluate(el => getComputedStyle(el).borderBottomWidth), '1px');
-      assert.equal(await page.locator('.site-footer').evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
-      assert.equal(await page.locator('.site-footer audio[controls]:visible').count(), 0, `native controls flashed at ${width}px`);
+      assert.equal(await page.locator('main audio[controls]:visible').count(), 0, `native controls flashed at ${width}px`);
 
       releaseFonts();
       releaseScripts();
@@ -358,12 +412,12 @@ test('the homepage holds its first-paint layout while the font and player script
   }
 });
 
-test('the footer CD player keeps playback across navigation and the switch to the drawer', async () => {
-  const page = await browser.newPage({ viewport: { width: 768, height: 900 } });
+test('the header CD player keeps playback across navigation and the switch to the drawer', async () => {
+  const page = await browser.newPage({ viewport: desktopViewport });
   try {
     await page.goto(`${origin}/blog/the-agent-shepherd/`);
     const mini = page.locator('[data-mini-player]');
-    const desktopMini = page.locator('.site-footer [data-mini-player]');
+    const desktopMini = page.locator('.header-actions [data-mini-player]');
     await desktopMini.waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     const play = mini.getByRole('button', { name: 'Play', exact: true });
@@ -395,16 +449,17 @@ test('the footer CD player keeps playback across navigation and the switch to th
   }
 });
 
-test('the desktop footer LCD reveals current track data on hover or transport focus', async () => {
-  const page = await browser.newPage();
+test('the desktop player LCD opens below the header on hover or transport focus', async () => {
+  const page = await browser.newPage({ viewport: desktopViewport });
   try {
     await page.goto(`${origin}/`);
-    const mini = page.locator('.site-footer [data-mini-player]:not([inert])');
+    const mini = page.locator('.header-actions [data-mini-player]:not([inert])');
     await mini.waitFor();
     const lcd = mini.locator('.lcd');
     assert.ok(await lcd.isHidden());
     await mini.hover();
     await lcd.waitFor({ state: 'visible' });
+    assert.equal(await lcd.evaluate(el => el.offsetTop), await mini.evaluate(el => el.clientHeight));
     const [{ title }] = JSON.parse(await page.locator('#cd-playback').getAttribute('data-tracks'));
     assert.equal(await lcd.locator('.track-title').textContent(), title);
     assert.equal(await lcd.locator('[data-track]').textContent(), '01');
@@ -422,7 +477,7 @@ test('the desktop footer LCD reveals current track data on hover or transport fo
 });
 
 test('the nav CD player keeps keyboard focus reachable across the responsive breakpoint', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 740 } });
+  const page = await browser.newPage({ viewport: { width: 1331, height: 740 } });
   try {
     await page.goto(`${origin}/`);
     const menu = page.getByRole('button', { name: 'Open menu', exact: true });
@@ -432,12 +487,16 @@ test('the nav CD player keeps keyboard focus reachable across the responsive bre
     await menu.click();
     await play.waitFor({ state: 'visible' });
     await play.focus();
-    await page.setViewportSize({ width: 800, height: 740 });
-    await page.locator('.site-footer [data-mini-player]').waitFor({ state: 'visible' });
+    const mini = page.locator('[data-mini-player]');
+    const original = await mini.elementHandle();
+    await page.setViewportSize({ width: 1332, height: 740 });
+    await page.locator('.header-actions [data-mini-player]:has(+ .header-badges)').waitFor({ state: 'visible' });
     assert.ok(await hasFocus(play), 'the same transport control keeps focus on desktop');
 
-    await page.setViewportSize({ width: 390, height: 740 });
+    assert.ok(await mini.evaluate((el, original) => el === original, original));
+    await page.setViewportSize({ width: 1331, height: 740 });
     await page.locator('#site-nav [data-mini-player]').waitFor({ state: 'attached' });
+    assert.ok(await mini.evaluate((el, original) => el === original, original));
     assert.ok(await hasFocus(menu), 'focus moves to the menu button when the player is hidden');
   } finally {
     await page.close();
@@ -450,11 +509,8 @@ test('the homepage CD plays after visiting About and returning', async () => {
     await page.goto(`${origin}/`);
     const mini = page.locator('[data-mini-player]');
     const menu = page.getByRole('button', { name: 'Open menu' });
-    const theme = page.getByRole('button', { name: 'Switch to light theme' });
     const menuBox = await menu.boundingBox();
-    const themeBox = await theme.boundingBox();
     assert.equal(320 - (menuBox.x + menuBox.width), 8, 'menu sits at the right edge of the header');
-    assert.equal(menuBox.x - (themeBox.x + themeBox.width), 4, 'theme toggle sits directly left of menu');
     assert.equal(await menu.evaluate(el => getComputedStyle(el).borderWidth), '0px');
     const visitAbout = async () => {
       await menu.click();
@@ -496,7 +552,7 @@ test('the homepage CD plays after visiting About and returning', async () => {
     await page.keyboard.press('Escape');
     await visitAbout();
     const assertPlayerLayout = async (mobile) => {
-      const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.site-footer');
+      const container = page.locator(mobile ? '#site-nav .drawer-panel' : '.header-actions');
       await container.locator('[data-mini-player]').waitFor({ state: 'visible' });
       if (mobile) await page.waitForFunction(() =>
         getComputedStyle(document.querySelector('#site-nav .drawer-panel')).transform === 'none');
@@ -507,19 +563,20 @@ test('the homepage CD plays after visiting About and returning', async () => {
         const nav = container.getByRole('navigation', { name: 'Mobile navigation' });
         assert.ok(await nav.getByRole('link', { name: 'Home', exact: true }).locator('svg.sig').isVisible());
         const links = await nav.boundingBox();
-        const { top, bottom } = await container.evaluate(el => {
-          const { paddingBlockStart, paddingBlockEnd } = getComputedStyle(el);
-          return { top: parseFloat(paddingBlockStart), bottom: parseFloat(paddingBlockEnd) };
-        });
-        const playerGap = await mini.evaluate(el => parseFloat(getComputedStyle(el).marginBlockStart));
-        assert.ok(Math.abs(bar.y + bar.height - bottom - (player.y + player.height)) < 1,
-          'player sits at the bottom of the drawer');
-        const above = links.y - (bar.y + top);
-        const below = player.y - playerGap - (links.y + links.height);
-        assert.ok(Math.abs(above - below) < 1, 'navigation is centered in the space above the player');
+        // On short screens the drawer scrolls; badges end its content, not necessarily its viewport.
+        const contentEnd = await container.evaluate(el => el.getBoundingClientRect().top
+          + el.clientTop + el.scrollHeight - el.scrollTop - parseFloat(getComputedStyle(el).paddingBlockEnd));
+        for (const setting of ['motion', 'theme']) {
+          const box = await container.locator(`.drawer-preferences [data-${setting}-toggle]`).boundingBox();
+          assert.ok(box && links.y + links.height <= box.y && box.y + box.height <= player.y, `${setting} fits between navigation and player`);
+        }
+        const badges = await container.locator('.drawer-badges').boundingBox();
+        assert.ok(player.y + player.height < badges.y, 'the badges follow the player');
+        assert.ok(Math.abs(contentEnd - (badges.y + badges.height)) < 1,
+          'the badges sit at the bottom of the drawer');
       }
       assert.ok(player.x >= bar.x && player.x + player.width <= bar.x + bar.width);
-      assert.ok(player.y >= bar.y && player.y + player.height <= bar.y + bar.height);
+      if (!mobile) assert.ok(player.y >= bar.y && player.y + player.height <= bar.y + bar.height);
       const meter = await mini.getByRole('img', { name: /stereo playback peak meter/i }).boundingBox();
       assert.ok(meter && meter.width > 0 && meter.height > 0, 'stereo meter is visible');
       for (const button of await mini.getByRole('button').all()) {
@@ -605,7 +662,7 @@ test('the homepage CD plays after visiting About and returning', async () => {
   const fallback = await browser.newPage({ javaScriptEnabled: false });
   try {
     await fallback.goto(`${origin}/`);
-    const playlist = fallback.locator('.site-footer noscript');
+    const playlist = fallback.locator('main noscript');
     assert.ok(await fallback.locator('[data-mini-player]').isHidden());
     assert.ok(await playlist.locator('audio[controls][src="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());
     assert.ok(await playlist.locator('a[href="/audio/audio-journal/Nov-20-2026.mp3"]').isVisible());

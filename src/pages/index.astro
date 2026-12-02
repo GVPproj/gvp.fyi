@@ -6,9 +6,9 @@ import Layout from '../layouts/Layout.astro';
 <Layout>
   <div class="home-hero">
     <div class="home-intro">
-      <h1>Hi, I’m <a href="/about">Graham</a>&NoBreak;.</h1>
-      <p>I write <a href="/music">music</a>&NoBreak;, build <a href="/software">software</a>&NoBreak;, make <a href="/radio">radio shows</a>&NoBreak;, and help out at <a href="https://afriendlywave.com/">A Friendly Wave</a>&NoBreak;, a local community listening space.</p>
-      <p>This is where I keep links to my work, upload <a href="/blog">random bits</a> of music, and collect <a href="/likes">cool things</a> other people are up to.</p>
+      <h1 class="sr-only">Graham</h1>
+      <p>I’m <a href="/about">Graham</a>&NoBreak;, a <a href="/music">musician</a>&NoBreak;, <a href="/software">software dev</a>&NoBreak;, and sometimes <a href="/radio">radio host</a>&NoBreak;. I help with a community <a href="https://afriendlywave.com/" target="_blank" rel="noopener">listening space</a> here on Salt Spring Island, where I live.</p>
+      <p>You can find most of my work on this website! I also upload some <a href="/blog">music</a> just for the site and collect <a href="/likes">links</a> to good things.</p>
     </div>
     <Face />
   </div>
@@ -30,11 +30,6 @@ import Layout from '../layouts/Layout.astro';
     line-height: 1.5;
   }
 
-  .home-intro h1 {
-    font-size: inherit;
-    text-align: inherit;
-  }
-
   .home-intro a {
     color: var(--nord7);
     text-underline-offset: 0.12em;
@@ -53,9 +48,4 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
-  @media (width >= 48rem) {
-    :global(body):has(.home-intro) > :global(.site-footer) {
-      margin-top: 0;
-    }
-  }
 </style>

@@ -1,7 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
 import { siteSettings } from '../lib/site-settings';
 import { getDatedEntries } from '../lib/dated-entries';
 import '../styles/global.css';
@@ -85,11 +84,16 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   </head>
   <body>
     <div id="navigation-status" role="status" aria-atomic="true"><span></span></div>
-    <SiteHeader />
+    <SiteHeader hasTracks={tracks.length > 0} />
     <main class:list={{ 'header-aligned': alignWithHeader, 'reading-column': readingColumn, 'collection-page': collection }} aria-label={title ?? (siteSettings.identity || undefined)}>
       <slot />
+      {Astro.url.pathname === '/' && tracks.length > 0 && <noscript>
+        <ol>{tracks.map(({title, src}) => <li>
+          <a href={src}>{title}</a>
+          <audio controls preload="none" src={src} aria-label={`Music Journal: ${title}`}></audio>
+        </li>)}</ol>
+      </noscript>}
     </main>
-    <SiteFooter {tracks} />
     <div id="cd-playback" hidden data-tracks={JSON.stringify(tracks)} transition:persist="cd-playback" transition:animate="none">
       <audio preload="none"></audio>
     </div>
@@ -97,7 +101,12 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
 </html>
 
 <style>
+  noscript, noscript audio {
+    max-inline-size: 100%;
+  }
+
   main.collection-page {
+    --page-gutter: var(--collection-gutter);
     justify-content: flex-start;
   }
 
@@ -111,7 +120,6 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
 
   @media (width < 48rem) {
     main.reading-column,
-    main.collection-page,
     main:has(:global(.home-intro)) {
       --page-gutter: calc(2 * var(--grid-cell));
     }

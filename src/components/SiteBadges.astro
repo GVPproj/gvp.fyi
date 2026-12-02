@@ -1,0 +1,41 @@
+<div class="site-badges">
+  <a href="/webrings/">
+    <img src="/images/heartland-acres-webring.gif" alt="Webrings" width="88" height="31" />
+  </a>
+  <a href="/rss.xml" target="_blank" rel="noopener noreferrer" data-astro-reload>
+    <img src="/images/rss-button.gif" alt="RSS Feed" width="88" height="31" />
+  </a>
+  <a href="/accessibility/">
+    <img src="/images/a11y.avif" alt="Accessibility statement" width="88" height="31" />
+  </a>
+</div>
+
+<style>
+  .site-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+  }
+
+  a {
+    --hover-lift: 0px;
+    --hover-duration: 0s;
+    display: flex;
+    flex: none;
+  }
+
+  a::before { display: none; }
+
+  a:focus-visible {
+    outline: 2px solid var(--colour-accent);
+    outline-offset: 3px;
+  }
+
+  img {
+    display: block;
+    width: auto;
+    height: 31px;
+  }
+</style>
