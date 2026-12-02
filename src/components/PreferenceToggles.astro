@@ -33,7 +33,7 @@ import PixelIcon from './elements/PixelIcon.astro';
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--colour-text-base);
+    color: var(--color-foreground);
   }
 
   @media (pointer: coarse) {
@@ -41,12 +41,12 @@ import PixelIcon from './elements/PixelIcon.astro';
   }
 
   button:is(:hover, :focus-visible) {
-    background: var(--colour-highlight);
-    color: var(--colour-fill);
+    background: var(--color-highlight);
+    color: var(--color-background);
   }
 
   button:focus-visible {
-    outline: 2px solid var(--colour-accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
 
@@ -55,8 +55,8 @@ import PixelIcon from './elements/PixelIcon.astro';
     inset-block-start: 100%;
     width: max-content;
     padding: .25rem .5rem;
-    background: var(--colour-text-base);
-    color: var(--colour-fill);
+    background: var(--color-foreground);
+    color: var(--color-background);
     font: .875rem/1.5 var(--font-sans);
     pointer-events: none;
     opacity: 0;

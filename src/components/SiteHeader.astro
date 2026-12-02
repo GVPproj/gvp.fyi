@@ -219,7 +219,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     width: 7rem;
     min-height: var(--nav-target-height);
     padding-inline-end: .375rem;
-    color: var(--colour-text-base);
+    color: var(--color-foreground);
   }
 
   header :global(.sig) {
@@ -240,12 +240,12 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   a:focus-visible,
   button:focus-visible,
   summary:focus-visible {
-    outline: 2px solid var(--colour-accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
 
   nav a {
-    color: var(--colour-text-base);
+    color: var(--color-foreground);
   }
 
   :is(.home, nav a, .group-toggle, summary) {
@@ -254,8 +254,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   :is(.home, nav a, .group-toggle, summary):is(.current, :hover, :focus-visible),
   .nav-group:has(.dropdown:popover-open) > .group-toggle {
-    background: var(--colour-highlight);
-    color: var(--colour-fill);
+    background: var(--color-highlight);
+    color: var(--color-background);
   }
 
   .desktop {
@@ -281,7 +281,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       inset: 0 auto 0 var(--nav-left);
       width: var(--nav-width);
       transform-origin: left center;
-      background: var(--colour-highlight);
+      background: var(--color-highlight);
       animation: nav-arrival var(--navigation-timing) both;
     }
 
@@ -296,7 +296,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   .disabled {
-    color: var(--colour-text-muted);
+    color: var(--color-text-muted);
     opacity: .5;
   }
 
@@ -326,8 +326,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   @media (width >= 48rem) {
     .home[aria-current='page'] {
-      background: var(--colour-highlight);
-      color: var(--colour-fill);
+      background: var(--color-highlight);
+      color: var(--color-background);
     }
 
     .desktop {
@@ -349,7 +349,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     padding: 0;
     border: 0;
     background: none;
-    color: var(--colour-text-base);
+    color: var(--color-foreground);
     font: inherit;
   }
 
@@ -368,11 +368,11 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     min-width: 10rem;
     margin: 0 auto;
     padding: 0.5rem;
-    border: 1px solid var(--ink-500);
+    border: 1px solid var(--color-border-muted);
     border-radius: 0;
-    background: var(--colour-fill);
-    color: var(--colour-text-base);
-    box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--colour-shadow) 30%, transparent);
+    background: var(--color-background);
+    color: var(--color-foreground);
+    box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--color-shadow) 30%, transparent);
     font: 400 1.125rem/1.5 var(--font-sans);
   }
 
@@ -408,7 +408,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--colour-text-base);
+    color: var(--color-foreground);
     box-shadow: none;
     cursor: var(--cursor-pointer);
   }
@@ -421,10 +421,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       max-height: calc(100dvh - var(--nav-target-height) - .75rem);
       margin: 0;
       padding: .75rem;
-      border: 1px solid var(--colour-border);
-      background: var(--colour-fill);
-      color: var(--colour-text-base);
-      box-shadow: 0 4px 12px -6px var(--colour-shadow);
+      border: 1px solid var(--color-border);
+      background: var(--color-background);
+      color: var(--color-foreground);
+      box-shadow: 0 4px 12px -6px var(--color-shadow);
     }
 
     @supports (top: anchor(bottom)) {
@@ -454,7 +454,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       border: 0;
       overflow: visible;
       background: transparent;
-      color: var(--colour-text-base);
+      color: var(--color-foreground);
       transition:
         overlay 0.2s allow-discrete,
         display 0.2s allow-discrete;
@@ -466,9 +466,9 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       height: 100%;
       overflow-y: auto;
       padding: calc(var(--nav-target-height) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
-      border-inline-start: 2px solid var(--colour-border);
-      background: var(--colour-fill);
-      box-shadow: inset 2px 0 0 var(--nord3);
+      border-inline-start: 2px solid var(--color-border);
+      background: var(--color-background);
+      box-shadow: inset 2px 0 0 var(--color-border-muted);
       overscroll-behavior: contain;
       transform: translateX(100%);
       transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -487,7 +487,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     #site-nav:popover-open .drawer-panel { transform: none; }
 
     #site-nav::backdrop {
-      background: color-mix(in srgb, var(--colour-shadow) 55%, transparent);
+      background: color-mix(in srgb, var(--color-shadow) 55%, transparent);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       transition: background 0.2s ease-out;

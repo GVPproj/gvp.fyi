@@ -60,11 +60,11 @@ const { Content } = await render(project.entry);
   :global(main:has(.software-detail)) { justify-content: flex-start; }
   header, .gallery { display: grid; gap: 1rem; }
   h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 400; }
-  img { display: block; width: 100%; height: auto; background: var(--nord1); }
-  .tooling { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; list-style: none; margin: 0; padding: 0; color: var(--nord4); }
+  img { display: block; width: 100%; height: auto; background: var(--color-surface); }
+  .tooling { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; list-style: none; margin: 0; padding: 0; color: var(--color-text-muted); }
   nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
   .team { display: grid; gap: .75rem; padding-inline-start: 1.25rem; margin: 0; }
   a { color: var(--color-accent); }
-  a:hover { color: var(--nord7); }
+  a:hover { color: var(--color-accent-secondary); }
   a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 </style>

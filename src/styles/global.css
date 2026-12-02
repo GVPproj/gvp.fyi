@@ -28,38 +28,22 @@
   color-scheme: dark;
 
   /* Ghostty Atom One Dark with brighter text. Both palettes are based on
-     mbadolato/iTerm2-Color-Schemes (ghostty, 39d0d4d). Keep the existing token names. */
-  --nord0: #21252b;
-  --nord1: #2c3037;
-  --nord2: #363a41;
-  --nord3: #4d525a;
-  --nord4: #8f96a1;
-  --nord6: #d5d9df;
-  --nord7: #74b0e3;
-  --nord8: #6bb5c1;
-  --nord11: #e06c75;
-  --nord12: #e39678;
-  --nord13: #e5c07b;
-  --nord14: #98c379;
-  --nord15: #c678dd;
+     mbadolato/iTerm2-Color-Schemes (ghostty, 39d0d4d). */
+  --color-background: #21252b;
+  --color-surface: #2c3037;
+  --color-code-border: #363a41;
+  --color-foreground: #d5d9df;
+  --color-text-muted: #8f96a1;
+  --color-accent: #6bb5c1;
+  --color-accent-secondary: #74b0e3;
+  --color-highlight: #c678dd;
+  --color-border: #191c20;
+  --color-border-muted: #4d525a;
+  --color-divider: color-mix(in srgb, var(--color-border-muted) 60%, var(--color-text-muted));
+  --color-shadow: #121418;
 
-  --color-background: var(--nord0);
-  --color-foreground: var(--nord6);
-  --color-accent: var(--nord8);
-
-  /* Shared navigation tokens. */
   --navigation-timing: 265ms ease-out;
   --font-sans: 'General Sans', system-ui, sans-serif;
-  --colour-fill: var(--color-background);
-  --colour-fill-muted: var(--nord1);
-  --colour-text-base: var(--color-foreground);
-  --colour-text-muted: var(--nord4);
-  --colour-accent: var(--color-accent);
-  --colour-highlight: var(--nord15);
-  --colour-border: #191c20;
-  --colour-shadow: #121418;
-  --ink-700: color-mix(in srgb, var(--nord3) 60%, var(--nord4));
-  --ink-500: var(--nord3);
   --grid-cell: .5rem;
   --collection-max-width: 87rem;
   --collection-gutter: calc(3 * var(--grid-cell));
@@ -73,21 +57,17 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --nord0: #fafafa;
-  --nord1: #eaebeb;
-  --nord2: #ddddde;
-  --nord3: #bcbdbf;
-  --nord4: #5f6067;
-  --nord6: #383a42;
-  --nord7: #3152c7;
-  --nord8: #0f729e;
-  --nord11: #de3e35;
-  --nord12: #d87a59;
-  --nord13: #d2b67c;
-  --nord14: #3f953a;
-  --nord15: #950095;
-  --colour-border: #696a70;
-  --colour-shadow: #999a9e;
+  --color-background: #fafafa;
+  --color-surface: #eaebeb;
+  --color-code-border: #ddddde;
+  --color-foreground: #383a42;
+  --color-text-muted: #5f6067;
+  --color-accent: #0f729e;
+  --color-accent-secondary: #3152c7;
+  --color-highlight: #950095;
+  --color-border: #696a70;
+  --color-border-muted: #bcbdbf;
+  --color-shadow: #999a9e;
 }
 
 /* Random dissolve (page-transitions.style): reveal scattered pixels.
@@ -214,12 +194,12 @@ body {
 }
 
 .site-header {
-  background-color: var(--colour-fill);
+  background-color: var(--color-background);
 }
 
 @supports ((backdrop-filter: blur(6px)) or (-webkit-backdrop-filter: blur(6px))) {
   .site-header {
-    background-color: color-mix(in srgb, var(--colour-fill) 80%, transparent);
+    background-color: color-mix(in srgb, var(--color-background) 80%, transparent);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
   }
@@ -227,7 +207,7 @@ body {
 
 .site-header {
   grid-area: 1 / 1;
-  border-block-end: 1px solid var(--ink-700);
+  border-block-end: 1px solid var(--color-divider);
 }
 main { grid-area: 2 / 1; }
 
@@ -309,7 +289,7 @@ a {
   height: 6px;
   transform: translateX(-50%);
   opacity: 0;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--colour-shadow) 53%, transparent) 15%, color-mix(in srgb, var(--colour-shadow) 27%, transparent) 55%, transparent 100%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--color-shadow) 53%, transparent) 15%, color-mix(in srgb, var(--color-shadow) 27%, transparent) 55%, transparent 100%);
   transition: translate var(--hover-duration, 180ms) ease-out, opacity var(--hover-duration, 180ms) ease-out;
 }
 

@@ -11,21 +11,21 @@
 
   & > header { margin-bottom: .75rem; }
   & > header h2 { margin: 0; }
-  & > header p, .error { color: var(--nord4); font-size: .875rem; }
+  & > header p, .error { color: var(--color-text-muted); font-size: .875rem; }
   music-deck, audio, [data-fallback] a { display: block; }
   audio { width: 100%; }
   [hidden] { display: none !important; }
   [data-recorder] { display: grid; gap: 1rem; }
-  .legend { display: flex; justify-content: space-between; padding: .45rem .85rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--nord4); border-bottom: 2px solid var(--colour-border); }
+  .legend { display: flex; justify-content: space-between; padding: .45rem .85rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--color-text-muted); border-bottom: 2px solid var(--color-border); }
   ol { list-style: none; margin: 0; padding: .2rem; }
-  li + li { border-top: 1px solid var(--nord3); }
-  li button { display: grid; grid-template-columns: 2ch 1fr auto; gap: .8rem; align-items: center; width: 100%; min-height: 2.75rem; padding: .4rem .65rem; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--nord6); text-align: left; font: inherit; cursor: var(--cursor-pointer); }
-  .number, .loaded { color: var(--nord4); font-size: .75rem; }
-  .loaded { display: none; color: var(--nord8); }
-  button[aria-current] { border-left-color: var(--nord8); background: var(--nord0); }
+  li + li { border-top: 1px solid var(--color-border-muted); }
+  li button { display: grid; grid-template-columns: 2ch 1fr auto; gap: .8rem; align-items: center; width: 100%; min-height: 2.75rem; padding: .4rem .65rem; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--color-foreground); text-align: left; font: inherit; cursor: var(--cursor-pointer); }
+  .number, .loaded { color: var(--color-text-muted); font-size: .75rem; }
+  .loaded { display: none; color: var(--color-accent); }
+  button[aria-current] { border-left-color: var(--color-accent); background: var(--color-background); }
   button[aria-current] .loaded { display: inline; }
-  li button:hover { background: var(--nord3); }
-  li button:focus-visible { outline: 2px solid var(--nord8); outline-offset: -2px; }
+  li button:hover { background: var(--color-border-muted); }
+  li button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
   .deck {
     --ink: #252832;
