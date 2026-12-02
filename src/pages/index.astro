@@ -10,11 +10,87 @@ import Layout from '../layouts/Layout.astro';
       <p>I’m <a href="/about">Graham</a>&NoBreak;, a <a href="/music">musician</a>&NoBreak;, <a href="/software">software dev</a>&NoBreak;, and sometimes <a href="/radio">radio host</a>&NoBreak;. I help with a community <a href="https://afriendlywave.com/" target="_blank" rel="noopener">listening space</a> here on Salt Spring Island, where I live.</p>
       <p>You can find most of my work on this website! I also upload some <a href="/blog">music</a> just for the site and collect <a href="/likes">links</a> to good things.</p>
     </div>
-    <Face />
+    <home-portrait>
+      <Face />
+    </home-portrait>
   </div>
 </Layout>
 
+<script>
+  class HomePortrait extends HTMLElement {
+    private listeners?: AbortController;
+
+    connectedCallback() {
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const motionEnabled = () => document.documentElement.dataset.motion === 'on';
+      let pointer: PointerEvent | undefined;
+      let frame = 0;
+
+      const reset = () => {
+        pointer = undefined;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        this.style.removeProperty('--face-tilt');
+      };
+
+      const scheduleTilt = () => {
+        if (!pointer || frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (!pointer) return;
+          // Measure the stationary wrapper, not the SVG we're tilting.
+          const { left, top, width, height } = this.getBoundingClientRect();
+          const x = pointer.clientX - (left + width / 2);
+          const y = pointer.clientY - (top + height / 2);
+          const distance = Math.hypot(x, y);
+          const near = Math.min(width, height) / 2;
+          const falloff = Math.max(0, Math.min(1, 1 - (distance - near) / 180));
+          if (falloff === 0 || near === 0) {
+            this.style.removeProperty('--face-tilt');
+            return;
+          }
+          // The portrait faces left: clockwise lifts its chin toward a pointer above it.
+          const tilt = (0.75 * x - 3 * y) / Math.max(distance, near);
+          this.style.setProperty('--face-tilt', `${tilt * falloff}deg`);
+        });
+      };
+
+      window.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !motionEnabled()) return;
+        pointer = event;
+        scheduleTilt();
+      }, { signal, passive: true });
+      window.addEventListener('pointerout', (event) => {
+        if (event.pointerType === 'mouse' && !event.relatedTarget) reset();
+      }, { signal });
+      window.addEventListener('blur', reset, { signal });
+      window.addEventListener('scroll', scheduleTilt, { signal, passive: true });
+      window.addEventListener('resize', scheduleTilt, { signal });
+      document.addEventListener('site-motion-change', reset, { signal });
+      signal.addEventListener('abort', reset, { once: true });
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+    }
+  }
+
+  customElements.define('home-portrait', HomePortrait);
+</script>
+
 <style>
+  home-portrait {
+    display: block;
+    max-width: 100%;
+  }
+
+  :global(html[data-motion='on']) home-portrait > :global(.face) {
+    rotate: var(--face-tilt, 0deg);
+    transform-origin: 72% 55%;
+    transition: rotate 180ms ease-out;
+  }
+
   .home-hero {
     display: grid;
     place-items: center;
