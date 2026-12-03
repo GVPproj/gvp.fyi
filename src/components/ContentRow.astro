@@ -152,7 +152,6 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
   .subtitle, .item-metadata { margin-top: var(--grid-cell); }
   .item-metadata { color: var(--color-text-muted); font-size: .8rem; }
   a:hover .content-title, a:hover .subtitle, a:hover .item-metadata { text-decoration: underline; }
-  a:focus-visible, .load-more:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .load-more { grid-column: 2; justify-self: start; margin: var(--grid-cell); padding: calc(var(--grid-cell) - 1px) .75rem; border: 1px solid var(--color-border-muted); background: var(--color-surface); color: inherit; font: inherit; font-size: .85rem; line-height: calc(3 * var(--grid-cell)); cursor: var(--cursor-pointer); }
   .load-more:hover { border-color: var(--color-accent); }
   .content-preview { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; overflow: hidden; background: var(--color-surface); margin-bottom: .5rem; color: var(--color-text-muted); }

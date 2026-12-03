@@ -204,7 +204,8 @@ test('RSS subscription works with keyboard alone, no JavaScript and reduced moti
         assert.equal(await drawer.isVisible(), false);
         await tabUntilFocused(tab.getByRole('button', { name: 'Open menu', exact: true }));
         await tab.keyboard.press('Enter');
-        assert.equal(await tab.locator('#site-nav:popover-open').count(), 1);
+        assert.equal(await tab.locator('dialog#site-nav[popover]:modal').count(), 1);
+        assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden');
         badges = drawer.locator('.drawer-badges');
       }
       const link = badges.getByRole('link', { name: 'RSS Feed', exact: true });

@@ -274,7 +274,6 @@
   }
   button:hover { background: #38477f; }
   button:disabled { opacity: .65; cursor: var(--cursor-default); }
-  :is(button, input, legend, h3):focus-visible { outline: 3px solid #293264; outline-offset: 4px; }
   fieldset { min-inline-size: 0; margin: 0 0 1.5rem; padding: 0 0 1.5rem; border: 0; border-bottom: 1px solid #bbc3dc; }
   legend { max-width: 100%; padding: 0; margin-bottom: .75rem; font-weight: 700; font-size: 1.05rem; }
   .choices { display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -292,7 +291,9 @@
   }
   input { margin: 0; flex: none; accent-color: #4d5b9e; width: 1rem; height: 1rem; }
   .choice:has(input:checked) { background: #d6dbf5; border-color: #4d5b9e; }
-  .choice:has(input:focus-visible) { outline: 3px solid #293264; outline-offset: 3px; }
+  .choice:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+  :is(legend, h3, button):focus-visible, .choice:has(input:focus-visible) { box-shadow: var(--focus-keyline); }
+  .choice:has(input:focus-visible) input { outline: none; }
   .choice.correct { background: #c0e4cf; border-color: #39754f; }
   .choice.wrong { background: #f6d3d4; border-color: #a13f45; }
   fieldset:disabled .choice { cursor: var(--cursor-default); }

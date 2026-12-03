@@ -297,8 +297,9 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await home.focus();
     for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));
     const actions = tab.locator('.site-header .header-actions');
-    const tabThroughPreferences = async preferences => {
-      await tabTo(preferences.getByRole('button', { name: /^Turn motion (on|off)$/ }));
+    const tabThroughPreferences = async (preferences, { mayAlreadyHaveFocus = false } = {}) => {
+      const motion = preferences.getByRole('button', { name: /^Turn motion (on|off)$/ });
+      if (!mayAlreadyHaveFocus || !await motion.evaluate(button => button === document.activeElement)) await tabTo(motion);
       await tabTo(preferences.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     };
     const headerBadges = actions.locator('.header-badges');
@@ -311,7 +312,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await episodeLink.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
-    assert.equal(await desktopRadio.getAttribute('aria-current'), 'page');
+    assert.equal(await desktopRadio.getAttribute('aria-current'), 'location');
     const image = tab.locator('main img');
     await image.evaluate(element => element.decode());
     assert.equal(await image.evaluate(element => Math.abs(element.clientWidth / element.clientHeight - element.naturalWidth / element.naturalHeight) < .01), true);
@@ -326,7 +327,8 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     const closeMenu = drawer.getByRole('button', { name: 'Close menu', exact: true });
     const mobileRadio = namedLink(mobile, 'Radio');
     const isDrawerOpen = () => drawer.evaluate(element => element.matches(':popover-open'));
-    const scrollLock = () => tab.evaluate(() => document.documentElement.style.overflow);
+    const isModal = () => drawer.evaluate(element => element.matches('dialog[popover]:modal'));
+    const scrollLocked = () => tab.evaluate(() => getComputedStyle(document.documentElement).overflowY === 'hidden');
     for (const width of [1331, 768]) {
       await tab.setViewportSize({ width, height: 844 });
       await home.focus();
@@ -334,8 +336,9 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       await tabTo(openMenu);
       await tab.keyboard.press('Enter');
       assert.ok(await isDrawerOpen());
+      assert.equal(await isModal(), false);
       assert.ok(await mobile.isHidden());
-      assert.equal(await scrollLock(), '');
+      assert.equal(await scrollLocked(), false);
       const trigger = await openMenu.boundingBox();
       const panel = await drawer.boundingBox();
       const gap = panel.y - (trigger.y + trigger.height);
@@ -347,7 +350,8 @@ test('desktop, intermediate and mobile navigation support the published keyboard
         return [backdrop.backgroundColor, backdrop.backdropFilter];
       }), ['rgba(0, 0, 0, 0)', 'none']);
       const preferences = drawer.locator('.drawer-preferences');
-      await tabThroughPreferences(preferences);
+      // Opening a dialog as a popover can focus its first visible control.
+      await tabThroughPreferences(preferences, { mayAlreadyHaveFocus: true });
       await tabThroughPlayer(drawer);
       await tabThroughBadges(drawerBadges);
       await tab.keyboard.press('Escape');
@@ -368,21 +372,39 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await tabTo(openMenu);
     await assertFocusOutline(openMenu);
     await tab.keyboard.press('Enter');
-    assert.equal(await isDrawerOpen(), true);
-    assert.equal(await scrollLock(), 'hidden');
+    assert.equal(await isModal(), true);
+    assert.equal(await scrollLocked(), true);
     assert.equal(await drawer.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
     assert.equal(await drawerPanel.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
     const mobileBoxes = await mobile.getByRole('link').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
     assert.equal(mobileBoxes.length, mobileLinks.length);
     assert.ok(mobileBoxes.every((y, index) => index === 0 || y > mobileBoxes[index - 1]));
     await assertFocused(closeMenu);
+    // Role locators exclude the inert background; target the actual page link.
+    await tab.locator('.site-header a.home').evaluate(link => link.focus());
+    await assertFocused(closeMenu);
     for (const [name] of mobileLinks) await tabTo(namedLink(mobile, name));
     await tabThroughPreferences(drawerPanel.locator('.drawer-preferences'));
     await tabThroughPlayer(drawerPanel);
     await tabThroughBadges(drawerBadges);
+    const crossBoundary = async (key, target) => {
+      await tab.keyboard.press(key);
+      // Native dialogs can visit browser chrome before returning to the document.
+      if (await tab.evaluate(() => !document.hasFocus())) await tab.keyboard.press(key);
+      await assertFocused(target);
+    };
+    await crossBoundary('Tab', closeMenu);
+    await crossBoundary('Shift+Tab', namedLink(drawerBadges, 'Accessibility statement'));
     await tab.keyboard.press('Escape');
-    assert.equal(await isDrawerOpen(), false);
-    assert.equal(await scrollLock(), '');
+    assert.ok(await drawer.isHidden());
+    assert.equal(await scrollLocked(), false);
+    await assertFocused(openMenu);
+
+    await tab.keyboard.press('Enter');
+    await assertFocused(closeMenu);
+    await tab.keyboard.press('Enter');
+    assert.ok(await drawer.isHidden());
+    assert.equal(await scrollLocked(), false);
     await assertFocused(openMenu);
 
     await tab.keyboard.press('Enter');
@@ -391,11 +413,11 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await tabTo(namedLink(mobile, 'Music'));
     await tabTo(mobileRadio);
     await assertFocusOutline(mobileRadio);
-    assert.equal(await mobileRadio.getAttribute('aria-current'), 'page');
+    assert.equal(await mobileRadio.getAttribute('aria-current'), 'location');
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/');
-    assert.equal(await isDrawerOpen(), false);
-    assert.equal(await scrollLock(), '');
+    assert.ok(await drawer.isHidden());
+    assert.equal(await scrollLocked(), false);
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await tab.setViewportSize({ width: 390, height: 844 });
     const preview = await tab.locator('.content-preview').first().boundingBox();
@@ -417,7 +439,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await native.goto(`${origin}/`);
     await native.getByRole('button', { name: 'Open menu', exact: true }).click();
     // Poll from Node: page-side timers are disabled in this no-JS context.
-    const nativePanel = native.locator('#site-nav:popover-open .drawer-panel');
+    const nativePanel = native.locator('dialog#site-nav[popover]:modal .drawer-panel');
     const panelTransform = () => nativePanel.evaluate(element => getComputedStyle(element).transform);
     const deadline = Date.now() + 5000;
     while (await panelTransform() !== 'none' && Date.now() < deadline) await setTimeout(50);

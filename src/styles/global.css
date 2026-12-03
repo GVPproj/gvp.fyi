@@ -34,6 +34,11 @@
   --color-foreground: #f5f5ff;
   --color-text-muted: #b2b7d3;
   --color-accent: #ff80bd;
+  /* Focus uses joshwcomeau.com's --color-success from each theme. */
+  --color-focus: #00cc88;
+  --focus-outline: 3px solid var(--color-focus);
+  /* Fill the gap under the ring on controls whose surfaces don't follow the theme. */
+  --focus-keyline: 0 0 0 2px var(--color-background);
   --color-accent-secondary: #a6a9ff;
   --color-highlight: #82dcff;
   --color-border: #555d83;
@@ -62,6 +67,7 @@
   --color-foreground: #0a0b10;
   --color-text-muted: #516578;
   --color-accent: #ba0054;
+  --color-focus: #008a39;
   --color-accent-secondary: #4242fa;
   --color-highlight: #400e8e;
   --color-border: #7796ae;
@@ -263,6 +269,11 @@ h1 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
 }
 
 /* Counter-translate the shadow so it stays grounded as the link lifts. */

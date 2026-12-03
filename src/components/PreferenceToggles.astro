@@ -45,9 +45,9 @@ import PixelIcon from './elements/PixelIcon.astro';
     color: var(--color-background);
   }
 
-  button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
+  :global(.header-actions) button:focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--color-background);
   }
 
   .toggle-label {

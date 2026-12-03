@@ -231,10 +231,6 @@ const padKeys = "qwerasdfzxcv";
     button:not(:disabled):hover {
         border-color: light-dark(#0f729e, #6bb5c1);
     }
-    button:focus-visible {
-        outline: 2px solid light-dark(#d2b67c, #e5c07b);
-        outline-offset: 3px;
-    }
     .sr-only {
         position: absolute;
         width: 1px;
@@ -307,6 +303,7 @@ const padKeys = "qwerasdfzxcv";
     .pads button:nth-child(n + 9) {
         --rubber: light-dark(#3f953a, #98c379);
     }
+    :is(button, input):focus-visible { box-shadow: var(--focus-keyline); }
     .pads button:not(:disabled):hover {
         border-color: light-dark(#383a42, #d5d9df);
     }
@@ -314,12 +311,10 @@ const padKeys = "qwerasdfzxcv";
         transform: var(--pad-press, translateY(3px));
         background: light-dark(#383a42, #d5d9df);
         box-shadow: inset 1px 2px 0 #0003;
+    }
+    .pads button:not(:disabled, :focus-visible):is(:active, [data-held]) {
         outline: 1px solid var(--rubber);
         outline-offset: 1px;
-    }
-    .pads button:not(:disabled):focus-visible {
-        outline: 2px solid light-dark(#d2b67c, #e5c07b);
-        outline-offset: 3px;
     }
     .controls {
         display: grid;
@@ -425,11 +420,6 @@ const padKeys = "qwerasdfzxcv";
             light-dark(#383a42, #d5d9df)
         );
         box-shadow: 0 2px 3px #0008;
-    }
-    .volume-fader input:focus-visible {
-        outline: 2px solid light-dark(#d2b67c, #e5c07b);
-        outline-offset: 3px;
-        border-radius: 0.25rem;
     }
     .volume-fader input:disabled {
         opacity: 0.55;

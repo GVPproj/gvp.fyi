@@ -28,9 +28,13 @@
 
   a::before { display: none; }
 
-  a:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
+  :global(.header-actions) a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  :global(.header-actions) a:focus-visible img {
+    outline: 2px solid var(--color-background);
+    outline-offset: -5px;
   }
 
   img {

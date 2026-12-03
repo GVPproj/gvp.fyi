@@ -409,7 +409,7 @@ test('the homepage holds its first-paint layout while the font and player script
       const geometry = () => Promise.all([
         page.locator('.site-header, .home-intro, main .face').evaluateAll(nodes =>
           nodes.map(node => node.getBoundingClientRect().toJSON())),
-        page.locator(width < 1332 ? '.menu-toggle' : '.header-preferences .theme-toggle').boundingBox(),
+        page.locator(width < 1332 ? '.menu-toggle:visible' : '.header-preferences .theme-toggle').boundingBox(),
       ]);
       const before = await geometry();
       const [[, intro, face]] = before;
@@ -469,6 +469,36 @@ test('the header CD player keeps playback across navigation and the switch to th
     await mobileMini.locator('[data-mode]').filter({ hasText: 'PAUSE' }).waitFor({ state: 'attached' });
   } finally {
     await page.close();
+  }
+});
+
+test('header nav and CD transport show the same unclipped keyboard ring as content links', async () => {
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await browser.newPage({ viewport: desktopViewport, colorScheme });
+    try {
+      await page.goto(`${origin}/`);
+      await page.keyboard.press('Tab');
+      const content = page.locator('.home-intro a').first();
+      await content.focus();
+      const ringColor = await content.evaluate(el => getComputedStyle(el).outlineColor);
+      const header = page.locator('.site-header');
+      for (const target of [header.locator('.desktop a:visible').first(), header.locator('[data-mini-player] button:enabled').first()]) {
+        await target.focus();
+        const ring = await target.evaluate(el => {
+          const css = getComputedStyle(el);
+          const outset = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset);
+          const rect = el.getBoundingClientRect();
+          return {
+            visible: el.matches(':focus-visible') && css.outlineStyle === 'solid' && parseFloat(css.outlineWidth) >= 2,
+            color: css.outlineColor,
+            fits: rect.top >= outset && rect.bottom + outset <= innerHeight && rect.left >= outset && rect.right + outset <= document.documentElement.clientWidth,
+          };
+        });
+        assert.deepEqual(ring, { visible: true, color: ringColor, fits: true });
+      }
+    } finally {
+      await page.close();
+    }
   }
 });
 

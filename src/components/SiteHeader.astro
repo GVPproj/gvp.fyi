@@ -7,19 +7,22 @@ import MiniPlayer from './cd-player/MiniPlayer.astro'
 
 interface Props { hasTracks: boolean }
 const { hasTracks } = Astro.props
-const path = Astro.url.pathname
+const path = Astro.url.pathname.replace(/\/$/, '') || '/'
 
 import { siteSettings } from '../lib/site-settings'
-const matches = (href?: string) => {
-  const base = href?.replace(/\/$/, '')
-  return !!base && (path === base || path.startsWith(`${base}/`))
+function currentLocation(href?: string): 'page' | 'location' | undefined {
+  if (!href) return
+  const base = href.replace(/\/$/, '') || '/'
+  if (path === base) return 'page'
+  if (path.startsWith(`${base}/`)) return 'location'
 }
 type NavigationItem = { id?: string; label: string; href?: string; disabled?: boolean; children?: { label: string; href: string }[] }
 const navigation = siteSettings.navigation.map((item: NavigationItem, index) => {
-  const children = item.children?.map(child => ({ ...child, current: matches(child.href) }))
+  const children = item.children?.map(child => ({ ...child, current: currentLocation(child.href) }))
+  const current = currentLocation(item.href)
   const id = item.id ?? `nav-${index}`
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Navigation IDs must be stable lowercase identifiers')
-  return { ...item, id, children, current: children ? children.some(child => child.current) : matches(item.href) }
+  return { ...item, id, children, current, sectionActive: children?.some(child => child.current) }
 })
 if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw new Error('Navigation IDs must be unique')
 ---
@@ -39,13 +42,13 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       <ul>
         {navigation.map((group) => group.children ? (
           <li class="nav-group" style={`anchor-name: --${group.id}`}>
-            <button type="button" class:list={['group-toggle', { current: group.current }]} popovertarget={`${group.id}-menu`}>
+            <button type="button" class:list={['group-toggle', { current: group.sectionActive }]} popovertarget={`${group.id}-menu`}>
               {group.label}
             </button>
             <div id={`${group.id}-menu`} class="dropdown" popover style={`position-anchor: --${group.id}`}>
               <ul>
                 {group.children.map((child) => (
-                  <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
+                  <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current}>{child.label}</a></li>
                 ))}
               </ul>
             </div>
@@ -53,27 +56,27 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
         ) : group.disabled ? (
           <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
         ) : (
-          <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}>{group.label}</a></li>
+          <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current}>{group.label}</a></li>
         ))}
       </ul>
     </nav>
   </div>
 
-  <!-- Native popover: light-dismiss, Escape, top layer and the ARIA wiring
-       come free, and the menu works before JS loads. Accepted tradeoff: no
-       focus trap, which is fine for this navigation drawer. -->
   <div class="header-actions">
     <div class="header-preferences"><PreferenceToggles /></div>
     {hasTracks && <MiniPlayer />}
     <div class="header-badges"><SiteBadges /></div>
-    <button type="button" popovertarget="site-nav" class="menu-toggle" aria-label="Open menu">
+    <button type="button" commandfor="site-nav" command="show-modal" aria-haspopup="dialog" class="menu-toggle mobile-toggle" aria-label="Open menu">
+      <PixelMenu />
+    </button>
+    <button type="button" popovertarget="site-nav" class="menu-toggle utilities-toggle" aria-label="Open menu">
       <PixelMenu />
     </button>
   </div>
 
   <!-- Utilities popover at intermediate widths; full navigation drawer on mobile. -->
-  <div popover id="site-nav">
-    <button type="button" popovertarget="site-nav" popovertargetaction="hide" class="menu-close" aria-label="Close menu" autofocus><PixelMenu open /></button>
+  <dialog popover id="site-nav" closedby="any" aria-label="Site menu">
+    <button type="button" commandfor="site-nav" command="close" class="menu-close" aria-label="Close menu" autofocus><PixelMenu open /></button>
     <div class="drawer-panel">
       <nav aria-label="Mobile navigation">
         <ul>
@@ -84,11 +87,11 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
           </li>
           {navigation.map((group) => group.children ? (
             <li>
-              <details open={group.current}>
-                <summary class:list={{ current: group.current }}>{group.label}</summary>
+              <details open={group.sectionActive}>
+                <summary class:list={{ current: group.sectionActive }}>{group.label}</summary>
                 <ul>
                   {group.children.map((child) => (
-                    <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current ? 'page' : undefined}>{child.label}</a></li>
+                    <li><a href={child.href} class:list={{ current: child.current }} aria-current={child.current}>{child.label}</a></li>
                   ))}
                 </ul>
               </details>
@@ -96,14 +99,14 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
           ) : group.disabled ? (
             <li><span class="disabled" aria-disabled="true">{group.label}</span></li>
           ) : (
-            <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current ? 'page' : undefined}><span>{group.label}</span></a></li>
+            <li><a href={group.href} class:list={{ current: group.current }} aria-current={group.current}><span>{group.label}</span></a></li>
           ))}
         </ul>
       </nav>
       <div class="drawer-preferences"><PreferenceToggles /></div>
       <div class="drawer-badges"><SiteBadges /></div>
     </div>
-  </div>
+  </dialog>
 </header>
 
 <script>
@@ -114,7 +117,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   // pop out of existence at the swap. Closing it here instead lets the exit
   // run on the slide-out transition the popover CSS already describes.
   document.addEventListener('astro:before-preparation', () => {
-    document.querySelectorAll<HTMLElement>('.site-header [popover]').forEach((menu) => menu.hidePopover())
+    document.querySelector<HTMLDialogElement>('#site-nav:modal')?.close()
+    document.querySelectorAll<HTMLElement>('.site-header :popover-open').forEach((menu) => menu.hidePopover())
   })
 
   let controller = new AbortController()
@@ -122,17 +126,42 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   function bind() {
     controller.abort()
     controller = new AbortController()
-    document.documentElement.style.overflow = ''
 
     const header = document.querySelector('.site-header')
-    const drawer = header?.querySelector<HTMLElement>('#site-nav')
+    const drawer = header?.querySelector<HTMLDialogElement>('#site-nav')
     const panel = drawer?.querySelector('.drawer-panel')
     const actions = header?.querySelector('.header-actions')
-    const menuToggle = actions?.querySelector<HTMLButtonElement>('.menu-toggle')
+    const utilitiesToggle = actions?.querySelector<HTMLButtonElement>('.utilities-toggle')
+    const mobileToggle = actions?.querySelector<HTMLButtonElement>('.mobile-toggle')
     const headerBadges = actions?.querySelector('.header-badges')
     const drawerBadges = panel?.querySelector('.drawer-badges')
     const player = header?.querySelector('[data-mini-player]')
     if (!drawer || !headerBadges || !drawerBadges) return
+
+    const options = { signal: controller.signal }
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      mobileToggle?.addEventListener('click', () => drawer.showModal(), options)
+      drawer.querySelector('.menu-close')?.addEventListener('click', () => drawer.close(), options)
+    }
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const onBackdrop = (event: MouseEvent) => {
+        if (!drawer.open || event.target !== drawer) return false
+        const rect = drawer.getBoundingClientRect()
+        return event.clientX < rect.left || event.clientX >= rect.right || event.clientY < rect.top || event.clientY >= rect.bottom
+      }
+      let startedOutside = false
+      drawer.addEventListener('pointerdown', event => { startedOutside = onBackdrop(event) }, options)
+      drawer.addEventListener('click', event => { if (startedOutside && onBackdrop(event)) drawer.close() }, options)
+    }
+    // A dialog focuses its first control even when shown as a popover.
+    // Keep the utilities opener focused so the first Tab reaches that control.
+    drawer.addEventListener('toggle', () => {
+      if (drawer.matches(':popover-open') && drawer.contains(document.activeElement)) utilitiesToggle?.focus({ preventScroll: true })
+    }, options)
+    const dismiss = () => {
+      if (drawer.open) drawer.close()
+      else if (drawer.matches(':popover-open')) drawer.hidePopover()
+    }
 
     // Move the existing controls, so resizing keeps their playback binding.
     const desktop = window.matchMedia('(min-width: 83.25rem)')
@@ -146,20 +175,16 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       // Closing the drawer or moving the player can blur its active control.
       const focused = document.activeElement
       const playerHadFocus = focused instanceof HTMLElement && player?.contains(focused)
-      if (desktop.matches) drawer.hidePopover?.()
+      if (desktop.matches) dismiss()
       placePlayer()
       if (playerHadFocus) {
-        const nextFocus = desktop.matches ? focused : menuToggle
+        const nextFocus = desktop.matches ? focused : inlineNav.matches ? utilitiesToggle : mobileToggle
         nextFocus?.focus({ preventScroll: true })
       }
     }, { signal: controller.signal })
     inlineNav.addEventListener('change', () => {
-      drawer.hidePopover()
+      dismiss()
       if (!inlineNav.matches) header?.querySelectorAll<HTMLElement>('.dropdown').forEach(menu => menu.hidePopover())
-    }, { signal: controller.signal })
-    drawer.addEventListener('beforetoggle', (e) => {
-      document.documentElement.style.overflow =
-        !inlineNav.matches && (e as ToggleEvent).newState === 'open' ? 'hidden' : ''
     }, { signal: controller.signal })
   }
   document.addEventListener('astro:page-load', bind)
@@ -241,11 +266,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     text-decoration: none;
   }
 
-  a:focus-visible,
-  button:focus-visible,
-  summary:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
+  /* The sticky bar meets the viewport edge; desktop menu items also share edges. */
+  :is(.home, .desktop a, .group-toggle, .menu-toggle, .menu-close):focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--color-background);
   }
 
   nav a {
@@ -419,6 +443,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   /* Intermediate widths: only the utilities need a popover. */
   @media (width >= 48rem) {
+    button.mobile-toggle { display: none; }
+    #site-nav::backdrop { background: transparent; }
     #site-nav {
       inset: calc(var(--nav-target-height) + .375rem) var(--site-bar-inline-padding) auto auto;
       width: max-content;
@@ -447,7 +473,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   /* Mobile: the top-layer shell stays still; only its panel slides. */
   @media (width < 48rem) {
+    button.utilities-toggle { display: none; }
+    :global(:root:has(#site-nav:modal)) { overflow: hidden; }
     #site-nav {
+      position: fixed;
       inset: 0 0 0 auto;
       width: min(260px, 100%);
       height: 100dvh;
@@ -488,7 +517,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       margin-block-start: 1rem;
     }
 
-    #site-nav:popover-open .drawer-panel { transform: none; }
+    #site-nav:modal .drawer-panel { transform: none; }
 
     #site-nav::backdrop {
       background: color-mix(in srgb, var(--color-shadow) 55%, transparent);
@@ -498,8 +527,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     }
 
     @starting-style {
-      #site-nav:popover-open .drawer-panel { transform: translateX(100%); }
-      #site-nav:popover-open::backdrop { background: transparent; }
+      #site-nav:modal .drawer-panel { transform: translateX(100%); }
+      #site-nav:modal::backdrop { background: transparent; }
     }
   }
 

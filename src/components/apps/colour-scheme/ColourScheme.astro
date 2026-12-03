@@ -116,10 +116,10 @@ const modes = ['monochrome', 'monochrome-dark', 'monochrome-light', 'analogic', 
   input[type='text'] { padding: .35rem; text-align: center; text-transform: uppercase; }
   select { width: 100%; padding: .5rem; }
   button { padding: .5rem .75rem; cursor: var(--cursor-pointer); font-size: .75rem; font-weight: 500; border-color: #3d4b60; border-radius: 4px; }
+  :is(input, select, button):focus-visible { box-shadow: var(--focus-keyline); }
   button[type='submit'] { background: #3d4b60; }
   button:hover { background: #3d4b60; border-color: #d1d5db; }
   button:disabled, button[aria-disabled='true'] { cursor: var(--cursor-default); opacity: .6; }
-  :is(input, select, button):focus-visible { outline: 3px solid #88c0d0; outline-offset: 3px; }
   .palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .swatch { display: grid; justify-items: center; min-width: 0; }
   .colour { width: 100%; height: 414px; }

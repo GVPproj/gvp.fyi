@@ -110,9 +110,9 @@ const testimonials = [jeff, ben, milton];
     height: 36px;
     border-width: 2px;
   }
-  label:hover, input:checked + label { opacity: 1; }
-  input:checked + label img { outline: 3px solid var(--color-accent); outline-offset: 4px; }
-  input:focus-visible + label img { outline: 3px solid var(--color-foreground); outline-offset: 4px; }
+  label:hover, input:is(:checked, :focus-visible) + label { opacity: 1; }
+  input:checked + label img { border-color: var(--color-accent); }
+  input:focus-visible + label img { outline: var(--focus-outline); outline-offset: 2px; }
   input:checked + label + figure { display: flex; }
 
   figure {
