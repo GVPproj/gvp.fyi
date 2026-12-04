@@ -118,6 +118,19 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
     padding: calc(2 * var(--grid-cell));
     color: var(--color-foreground);
   }
+  @keyframes card-entry {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media screen {
+    @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+      :global(:root[data-motion='on']) li:not(.empty-preview):not(:focus-within) {
+        animation: card-entry linear;
+        animation-timeline: view();
+        animation-range: entry 0% entry 35%;
+      }
+    }
+  }
   /* Draw the border without adding a pixel to the grid tracks. */
   .content-row:not(.content-row-grid) { position: relative; }
   .content-row:not(.content-row-grid)::before {
