@@ -25,6 +25,7 @@ const title = sectionLabel('blog');
 <style>
   ul {
     align-self: stretch;
+    color: var(--color-foreground);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -38,5 +39,9 @@ const title = sectionLabel('blog');
     gap: 0.5ch;
   }
   li + li { margin-block-start: 1rem; }
-  a { display: flex; color: var(--color-accent); }
+  a {
+    color: var(--color-accent-secondary);
+    text-underline-offset: 0.12em;
+  }
+  a:is(:hover, :focus-visible) { color: var(--color-accent); }
 </style>

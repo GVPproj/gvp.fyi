@@ -1,5 +1,4 @@
 ---
-import PixelBox from '../components/elements/PixelBox.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
@@ -10,9 +9,9 @@ import Layout from '../layouts/Layout.astro';
     <h2 id="a11y-webring-club">a11y-webring.club</h2>
     <p>The <a rel="external" href="https://a11y-webring.club/">a11y-webring.club</a> connects personal websites about digital accessibility.</p>
     <div class="ring-controls">
-      <PixelBox as="a" href="https://a11y-webring.club/prev" rel="external" referrerpolicy="strict-origin"><span aria-hidden="true">◀</span> Previous</PixelBox>
-      <PixelBox as="a" href="https://a11y-webring.club/random" rel="external" referrerpolicy="strict-origin" aria-label="Random website">Random</PixelBox>
-      <PixelBox as="a" href="https://a11y-webring.club/next" rel="external" referrerpolicy="strict-origin" aria-label="Next website">Next <span aria-hidden="true">▶</span></PixelBox>
+      <a href="https://a11y-webring.club/prev" rel="external" referrerpolicy="strict-origin"><span aria-hidden="true">◀</span> Previous</a>
+      <a href="https://a11y-webring.club/random" rel="external" referrerpolicy="strict-origin" aria-label="Random website">Random</a>
+      <a href="https://a11y-webring.club/next" rel="external" referrerpolicy="strict-origin" aria-label="Next website">Next <span aria-hidden="true">▶</span></a>
     </div>
   </nav>
 </Layout>
@@ -25,12 +24,15 @@ import Layout from '../layouts/Layout.astro';
 
   .ring-controls {
     display: flex;
-    justify-content: center;
-    gap: .375rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: calc(2 * var(--grid-cell));
     margin-block: 1rem;
   }
 
   .ring-controls a {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -41,7 +43,27 @@ import Layout from '../layouts/Layout.astro';
     text-decoration: none;
   }
 
-  .ring-controls a:is(:hover, :focus-visible) {
-    border-color: var(--color-accent);
+  /* Grow the frame equally on every side without moving the label or hit target. */
+  .ring-controls a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid var(--color-border);
+    transition: inset 180ms ease-out;
+  }
+
+  @media (hover: hover) {
+    :global(:root[data-motion='on']) .ring-controls a:hover:not(:focus-visible)::before { inset: -3px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :global(:root:not([data-motion])) .ring-controls a:hover:not(:focus-visible)::before { inset: -3px; }
+    }
+  }
+
+  .ring-controls a:is(:hover, :focus-visible)::before {
+    border-color: currentColor;
+    background: var(--color-surface);
   }
 </style>

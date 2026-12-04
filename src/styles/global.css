@@ -43,7 +43,7 @@
   --color-highlight: #82dcff;
   --color-border: #555d83;
   --color-border-muted: #3b4463;
-  --color-divider: color-mix(in srgb, var(--color-border-muted) 60%, var(--color-text-muted));
+  --color-divider: color-mix(in srgb, var(--color-border-muted) 85%, var(--color-text-muted));
   --color-shadow: #080914;
 
   --navigation-timing: 265ms ease-out;
@@ -72,6 +72,7 @@
   --color-highlight: #400e8e;
   --color-border: #7796ae;
   --color-border-muted: #c8dce6;
+  --color-divider: color-mix(in srgb, var(--color-border-muted) 60%, var(--color-text-muted));
   --color-shadow: #8198b2;
 }
 
@@ -276,65 +277,18 @@ h1 {
   outline-offset: 2px;
 }
 
-/* Counter-translate the shadow so it stays grounded as the link lifts. */
-:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary) {
-  --link-lift: var(--hover-lift, 2px);
-  position: relative;
-  isolation: isolate;
-  transition: translate var(--hover-duration, 180ms) ease-out;
-}
-
 a {
   display: inline-block;
 }
 
-:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary)::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  top: calc(100% - 2px);
-  left: var(--link-text-center, 50%);
-  width: var(--link-text-width, 100%);
-  height: 6px;
-  transform: translateX(-50%);
-  opacity: 0;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--color-shadow) 53%, transparent) 15%, color-mix(in srgb, var(--color-shadow) 27%, transparent) 55%, transparent 100%);
-  transition: translate var(--hover-duration, 180ms) ease-out, opacity var(--hover-duration, 180ms) ease-out;
-}
-
-:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):focus-visible {
-  translate: 0 calc(-1 * var(--link-lift));
-}
-
-:is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):focus-visible::before {
-  opacity: 1;
-  translate: 0 var(--link-lift);
-}
-
-@media (hover: hover) {
-  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):hover {
-    translate: 0 calc(-1 * var(--link-lift));
-  }
-
-  :is(a:not(.content-row a), .site-header .group-toggle, .site-header summary):hover::before {
-    opacity: 1;
-    translate: 0 var(--link-lift);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion]) {
-    --hover-lift: 0px;
-    --hover-duration: 0s;
     --loading-width: 100%;
     --loading-animation: none;
   }
 }
 
 :root[data-motion='off'] {
-  --hover-lift: 0px;
-  --hover-duration: 0s;
   --loading-width: 100%;
   --loading-animation: none;
 }
