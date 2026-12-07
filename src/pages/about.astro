@@ -1,9 +1,55 @@
 ---
+import { Image } from 'astro:assets';
+import portrait from '../assets/beach-dog.jpg';
 import Testimonials from '../components/Testimonials.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="About" collection readingColumn>
-  <h1 class="collection-heading">About</h1>
+  <h1 class="collection-heading">About Me</h1>
+  <div class="music-bio">
+    <Image src={portrait} alt="Graham Van Pelt on a beach with a dog" layout="constrained" loading="eager" />
+<p>I’ve been releasing music and touring internationally for over two decades, and making software of some description for about 5 years.</p>
+<p>I've been working from home as a 'full stack' engineer since the pandemic.</p>
+    <p>
+      As a musician my work ranges from guitar- and synth-pop to vocal house, techno, and ambient music.
+      I’ve toured <a href="https://www.discogs.com/artist/506154-Graham-Van-Pelt">solo</a> and with{' '}
+      <a href="https://www.discogs.com/artist/505942-Think-About-Life">Think About Life</a>,{' '}as 
+{' '}
+      <a href="https://www.discogs.com/artist/853449-Miracle-Fortress">Miracle Fortress</a>, and{' '}
+      <a href="https://www.discogs.com/artist/1068815-Diamond-Rings">Diamond Rings</a>. I’ve appeared on the Tonight Show
+      and the Late Show and played festivals in Iceland, Europe, Canada, the UK, and the US. I’ve released music on labels
+      including <a href="https://www.discogs.com/label/28927-ARBUTUS-RECORDS">Arbutus Records</a> [CA],{' '}
+      <a href="https://www.discogs.com/label/51167-Rough-Trade">Rough Trade</a> [UK],{' '}
+      <a href="https://www.discogs.com/label/83202-Secret-City-Records">Secret City</a> [CA], and{' '}
+      <a href="https://www.discogs.com/label/96730-Every-Conversation-Records">Every Conversation</a> [JP].
+    </p>
+    <p>
+      I also <a href="https://www.mixcloud.com/grahamvanpelt/stream/">DJ</a> and occasionally compose for film. From 2021 to
+      2023, I hosted a weekly online <a href="/radio">radio show</a> called “Island City” from my home on Salt Spring Island.
+    </p>
+    <p>
+      Since 2021, I’ve put out four ambient records, either on <a href="https://grahamvanpelt.bandcamp.com/">Bandcamp</a>{' '}
+      or through Arbutus Records.    </p>
+  </div>
   <Testimonials />
 </Layout>
+
+<style>
+  .music-bio {
+    display: grid;
+    align-self: stretch;
+    gap: 1rem;
+    text-align: start;
+  }
+
+  .music-bio img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .music-bio a {
+    display: inline;
+  }
+</style>
