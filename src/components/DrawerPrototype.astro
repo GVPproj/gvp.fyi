@@ -71,12 +71,19 @@ import SiteBadges from './SiteBadges.astro'
   [data-drawer-prototype] #site-nav .drawer-panel > nav { margin:0; }
   [data-drawer-prototype] #drawer-prototype-switch { left:50%; }
   [data-drawer-prototype=A] #site-nav { width:min(100%,26rem); }
-  [data-drawer-prototype=A] #site-nav .drawer-panel { gap:10px; align-items:center; justify-content:safe center; }
-  [data-drawer-prototype=A] #site-nav nav { width:100%; }
+  [data-drawer-prototype=A] #site-nav .drawer-panel {
+    --menu-width:min(100%, clamp(17.5rem, 82vw, 20rem));
+    gap:clamp(12px, calc(8dvh - 32px), 40px);
+    align-items:center;
+    justify-content:safe center;
+  }
+  [data-drawer-prototype=A] #site-nav .drawer-panel > * { inline-size:var(--menu-width); margin:0; }
+  [data-drawer-prototype=A] #site-nav nav a { min-height:clamp(44px,7.5dvh,68px); }
+  [data-drawer-prototype=A] #site-nav .preference-toggles { display:grid; grid-template-columns:1fr 1fr; justify-items:center; gap:0; }
+  [data-drawer-prototype=A] #site-nav .site-badges { justify-content:space-between; }
   [data-drawer-prototype=A] #site-nav nav > ul { display:grid; grid-template-columns:1fr 1fr; }
-  [data-drawer-prototype=A] #site-nav nav > ul > li:first-child { grid-column:span 2; margin-bottom:6px; }
+  [data-drawer-prototype=A] #site-nav nav > ul > li:first-child { grid-column:span 2; margin-bottom:clamp(8px,2.5dvh,24px); }
   [data-drawer-prototype=A] #site-nav nav > ul > li:not(:first-child) { border-top:1px solid var(--color-border-muted); }
-  [data-drawer-prototype=A] #site-nav .drawer-panel > * { margin:0; }
   [data-drawer-prototype=B] #site-nav { width:min(76vw,20rem); }
   [data-drawer-prototype=B] #site-nav .drawer-panel { justify-content:safe center; }
   [data-drawer-prototype=B] #site-nav nav a { justify-content:start; min-height:clamp(44px,7dvh,62px); }
