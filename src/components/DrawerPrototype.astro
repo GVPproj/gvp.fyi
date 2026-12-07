@@ -22,6 +22,12 @@ import SiteBadges from './SiteBadges.astro'
     const footer = document.querySelector<HTMLElement>('#drawer-prototype-footer')!
     const player = document.querySelector<HTMLElement>('[data-mini-player]')
     const badges = dialog.querySelector('.drawer-badges')!
+    for (const [selector, text] of [['.motion-toggle', 'Toggle motion'], ['.theme-toggle', 'Togggle theme']]) {
+      const label = document.createElement('span')
+      label.className = 'drawer-grid-label'
+      label.textContent = text
+      dialog.querySelector(selector)?.append(label)
+    }
     function placeBar() {
       const parent = dialog.open && mobile.matches ? dialog : document.body
       if (bar.parentElement !== parent) parent.append(bar)
@@ -81,8 +87,9 @@ import SiteBadges from './SiteBadges.astro'
   [data-drawer-prototype=A] #site-nav nav a { min-height:clamp(44px,7.5dvh,68px); }
   [data-drawer-prototype=A] #site-nav .preference-toggles { display:grid; grid-template-columns:1fr 1fr; justify-items:center; gap:0; }
   [data-drawer-prototype=A] #site-nav .preference-toggles button { width:100%; min-height:48px; align-content:center; gap:4px; }
-  [data-drawer-prototype=A] #site-nav .theme-toggle > span { justify-items:center; gap:4px; }
-  [data-drawer-prototype=A] #site-nav .toggle-label { position:static; width:auto; padding:0; opacity:1; background:none; color:inherit; line-height:1.25; }
+  #site-nav .drawer-grid-label { display:none; }
+  [data-drawer-prototype=A] #site-nav .toggle-label { display:none; }
+  [data-drawer-prototype=A] #site-nav .drawer-grid-label { display:block; font:.875rem/1.25 var(--font-sans); }
   [data-drawer-prototype=A] #site-nav .site-badges { justify-content:space-between; }
   [data-drawer-prototype=A] #site-nav nav > ul { display:grid; grid-template-columns:1fr 1fr; }
   [data-drawer-prototype=A] #site-nav nav > ul > li:first-child { grid-column:span 2; margin-bottom:clamp(8px,2.5dvh,24px); }
