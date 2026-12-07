@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import DrawerPrototype from '../components/DrawerPrototype.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { siteSettings } from '../lib/site-settings';
 import { getDatedEntries } from '../lib/dated-entries';
@@ -94,6 +95,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
         </li>)}</ol>
       </noscript>}
     </main>
+    {import.meta.env.DEV && <DrawerPrototype />}
     <div id="cd-playback" hidden data-tracks={JSON.stringify(tracks)} transition:persist="cd-playback" transition:animate="none">
       <audio preload="none"></audio>
     </div>

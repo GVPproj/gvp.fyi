@@ -1,0 +1,94 @@
+---
+// Throwaway: compare three utility placements on the existing page via ?variant=A/B/C.
+import SiteBadges from './SiteBadges.astro'
+---
+<footer id="drawer-prototype-footer" hidden><SiteBadges /></footer>
+<div id="drawer-prototype-switch" role="group" aria-label="Drawer layout prototype" hidden>
+  <button aria-label="Previous layout">←</button><output></output><button aria-label="Next layout">→</button>
+</div>
+<script>
+  let life = new AbortController()
+  document.addEventListener('astro:page-load', () => {
+    life.abort(); life = new AbortController()
+    const opts = {signal:life.signal}
+    const names = { A:'Menu grid', B:'Footer', C:'Top sheet' }
+    type Key = keyof typeof names
+    const key = new URL(location.href).searchParams.get('variant')
+    if (!key || !Object.hasOwn(names,key)) return
+    let current = key as Key
+    const mobile = matchMedia('(width < 48rem)')
+    const dialog = document.querySelector<HTMLDialogElement>('#site-nav')!
+    const bar = document.querySelector<HTMLElement>('#drawer-prototype-switch')!
+    const footer = document.querySelector<HTMLElement>('#drawer-prototype-footer')!
+    const player = document.querySelector<HTMLElement>('[data-mini-player]')
+    const badges = dialog.querySelector('.drawer-badges')!
+    function placeBar() {
+      const parent = dialog.open && mobile.matches ? dialog : document.body
+      if (bar.parentElement !== parent) parent.append(bar)
+    }
+    function render() {
+      const root = document.body
+      if (mobile.matches) root.dataset.drawerPrototype = current
+      else delete root.dataset.drawerPrototype
+      bar.hidden = !mobile.matches
+      footer.hidden = !mobile.matches || current === 'A'
+      if (player) {
+        if (mobile.matches && current === 'B') footer.prepend(player)
+        else if (matchMedia('(width < 83.25rem)').matches) badges.before(player)
+        else document.querySelector('.header-badges')!.before(player)
+      }
+      bar.querySelector('output')!.textContent = `${current} · ${names[current]}`
+      placeBar()
+    }
+    function cycle(step:number) {
+      const keys = Object.keys(names) as Key[]
+      current = keys[(keys.indexOf(current)+step+keys.length)%keys.length]
+      const url = new URL(location.href); url.searchParams.set('variant',current)
+      history.replaceState(history.state,'',url); render()
+    }
+    bar.querySelector('button:first-child')!.addEventListener('click',()=>cycle(-1),opts)
+    bar.querySelector('button:last-child')!.addEventListener('click',()=>cycle(1),opts)
+    document.addEventListener('keydown',e=>{
+      if (!mobile.matches || e.altKey || e.ctrlKey || e.metaKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input,textarea,select')))) return
+      if (['ArrowLeft','ArrowRight'].includes(e.key)) { e.preventDefault(); cycle(e.key==='ArrowLeft'?-1:1) }
+    },opts)
+    dialog.addEventListener('toggle',placeBar,opts)
+    mobile.addEventListener('change',render,opts)
+    // Place after the real header has bound its single live player.
+    queueMicrotask(()=>{ render(); if (mobile.matches && !dialog.open) { dialog.showModal(); placeBar() } })
+  })
+</script>
+<style is:global>
+  #drawer-prototype-switch:not([hidden]) { position:fixed; z-index:100; bottom:max(5px,env(safe-area-inset-bottom)); left:50vw; translate:-50% 0; display:flex; align-items:center; background:#222; color:#fff; border:1px solid #888; border-radius:2rem; font:13px/1.2 system-ui; white-space:nowrap; }
+  #drawer-prototype-switch button { width:42px; height:36px; border:0; background:transparent; color:inherit; font:inherit; font-size:18px; }
+  #drawer-prototype-switch output { min-width:6.5rem; text-align:center; }
+  #drawer-prototype-footer:not([hidden]) { display:grid; justify-items:center; gap:12px; padding:16px 8px 54px; border-top:1px solid var(--color-border); }
+  /* The host header's scoped selectors also carry Astro attributes. */
+  :root:has(#drawer-prototype-switch) {
+  [data-drawer-prototype] #site-nav .drawer-panel { padding:48px 14px 50px; }
+  [data-drawer-prototype] #site-nav li + li { margin:0; }
+  [data-drawer-prototype] #site-nav nav a { min-height:44px; padding:6px 10px; }
+  [data-drawer-prototype] #site-nav .drawer-panel > nav { margin:0; }
+  [data-drawer-prototype] #drawer-prototype-switch { left:50%; }
+  [data-drawer-prototype=A] #site-nav { width:min(100%,26rem); }
+  [data-drawer-prototype=A] #site-nav .drawer-panel { gap:10px; align-items:center; justify-content:safe center; }
+  [data-drawer-prototype=A] #site-nav nav { width:100%; }
+  [data-drawer-prototype=A] #site-nav nav > ul { display:grid; grid-template-columns:1fr 1fr; }
+  [data-drawer-prototype=A] #site-nav nav > ul > li:first-child { grid-column:span 2; margin-bottom:6px; }
+  [data-drawer-prototype=A] #site-nav nav > ul > li:not(:first-child) { border-top:1px solid var(--color-border-muted); }
+  [data-drawer-prototype=A] #site-nav .drawer-panel > * { margin:0; }
+  [data-drawer-prototype=B] #site-nav { width:min(76vw,20rem); }
+  [data-drawer-prototype=B] #site-nav .drawer-panel { justify-content:safe center; }
+  [data-drawer-prototype=B] #site-nav nav a { justify-content:start; min-height:clamp(44px,7dvh,62px); }
+  [data-drawer-prototype=B] #site-nav .drawer-preferences { align-self:start; margin-inline-start:10px; }
+  :is([data-drawer-prototype=B],[data-drawer-prototype=C]) .drawer-badges { display:none; }
+  [data-drawer-prototype=C] #site-nav { inset:0 0 auto; width:100%; height:auto; }
+  [data-drawer-prototype=C] #site-nav .drawer-panel { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; height:auto; max-height:calc(100dvh - 48px); padding:8px 16px 16px; border:0; border-bottom:2px solid var(--color-border); box-shadow:none; }
+  [data-drawer-prototype=C] #site-nav nav { grid-column:1/-1; }
+  [data-drawer-prototype=C] #site-nav nav > ul { display:grid; grid-template-columns:repeat(3,1fr); }
+  [data-drawer-prototype=C] #site-nav nav > ul > li:first-child { grid-column:1/-1; justify-self:start; }
+  [data-drawer-prototype=C] #site-nav nav a { font-size:1.125rem; }
+  [data-drawer-prototype=C] #site-nav [data-mini-player] { grid-column:1/-1; justify-self:center; margin:0; }
+  [data-drawer-prototype=C] #site-nav .drawer-preferences { position:absolute; top:10px; right:54px; margin:0; }
+  }
+</style>
