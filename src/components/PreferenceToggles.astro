@@ -8,11 +8,13 @@ import PixelIcon from './elements/PixelIcon.astro';
       <path d="M10 17h4v2h4v2H6v-2h4z" />
       <g class="pixels"><rect x="6" y="10" width="2" height="2" /><rect x="11" y="10" width="2" height="2" /><rect x="16" y="10" width="2" height="2" /></g>
     </svg>
+    <span class="mobile-label">Toggle motion</span>
     <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
   </button>
   <button type="button" class="theme-toggle" data-theme-toggle>
     <span class="theme-light-action"><PixelIcon name="sun" /><span class="toggle-label">Switch to light theme</span></span>
     <span class="theme-dark-action"><PixelIcon name="moon" /><span class="toggle-label">Switch to dark theme</span></span>
+    <span class="mobile-label">Togggle theme</span>
   </button>
 </div>
 
@@ -71,7 +73,15 @@ import PixelIcon from './elements/PixelIcon.astro';
   .pixels rect:nth-child(3) { --delay: .4s; }
   @keyframes pixel-hop { 20% { translate: 0 -2px; } 40% { translate: none; } }
 
-  .theme-toggle > span {
+  button > .mobile-label { display: none; }
+  @media (width < 48rem) {
+    .preference-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    button { width: 100%; min-height: 48px; align-content: center; gap: .25rem; }
+    button > .mobile-label { display: block; font: .875rem/1.25 var(--font-sans); }
+    .toggle-label { display: none; }
+  }
+
+  .theme-toggle > :is(.theme-light-action, .theme-dark-action) {
     display: grid;
   }
 

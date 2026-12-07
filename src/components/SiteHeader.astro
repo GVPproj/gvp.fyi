@@ -469,7 +469,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     #site-nav {
       position: fixed;
       inset: 0 0 0 auto;
-      width: min(260px, 100%);
+      width: min(26rem, 100%);
       height: 100dvh;
       max-width: none;
       max-height: none;
@@ -487,6 +487,9 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     .drawer-panel {
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: safe center;
+      gap: clamp(.75rem, 8dvh - 2rem, 2.5rem);
       height: 100%;
       overflow-y: auto;
       padding: calc(var(--nav-target-height) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
@@ -498,15 +501,15 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    .drawer-panel > nav { flex-shrink: 0; margin-block: auto; }
-    .drawer-home :global(.sig) { max-inline-size: 7.5rem; }
-    .drawer-preferences { align-self: center; margin-block-start: 1rem; }
-
-    .drawer-panel > :global([data-mini-player]),
-    .drawer-badges {
-      flex-shrink: 0;
-      margin-block-start: 1rem;
+    .drawer-panel > :global(*) {
+      flex: none;
+      inline-size: min(100%, clamp(17.5rem, 82vw, 20rem));
     }
+    .drawer-panel nav > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .drawer-panel nav > ul > li:first-child { grid-column: 1 / -1; margin-bottom: clamp(.5rem, 2.5dvh, 1.5rem); }
+    .drawer-panel nav > ul > li + li { border-top: 1px solid var(--color-border-muted); }
+    .drawer-home :global(.sig) { max-inline-size: 7.5rem; }
+    .drawer-badges :global(.site-badges) { justify-content: space-between; }
 
     #site-nav:modal .drawer-panel { transform: none; }
 
@@ -530,8 +533,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     font-weight: 400;
   }
 
-  #site-nav li + li { margin-block-start: 0.5rem; }
-
   #site-nav nav a,
   #site-nav summary,
   #site-nav .disabled {
@@ -539,7 +540,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     align-items: center;
     justify-content: center;
     gap: 0.875rem;
-    padding: 0.875rem 1rem;
+    min-height: clamp(44px, 7.5dvh, 68px);
+    padding: .375rem .625rem;
     text-align: center;
   }
 
