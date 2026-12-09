@@ -18,4 +18,4 @@
 }
 ---
 
-A two-track 7-inch featuring No Summer and No Joy. Recorded, mixed and mastered by Graham Van Pelt at The Pines Studio in Montreal.
+I recorded this but have pretty much no memory of the session at all...  Good band went on to do great!

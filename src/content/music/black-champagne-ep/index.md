@@ -34,4 +34,4 @@
 }
 ---
 
-The band dates sales of unmarked test pressings to 2007. A planned 2008 release through What's Your Rupture? did not proceed. This artwork, player and track metadata come from the digital EP released on August 27, 2020.
+Not sure what happened with the release for this.  Was meant to be on What's Your Rupture but I don't think it got past the test-press phase...  Our heaviest record.

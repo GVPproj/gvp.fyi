@@ -61,4 +61,4 @@
 }
 ---
 
-The second Miracle Fortress album moves toward electronic music. Graham Van Pelt wrote, arranged, performed, produced and engineered the record.
+My kids are obsessed with this record so I've had to come to terms with it a bit.  I was not doing super well at this time and the record is way too dark!  A couple really great singles though, Everything Works and Miscalculations are still my jams

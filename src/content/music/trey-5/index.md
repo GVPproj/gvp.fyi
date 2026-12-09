@@ -15,3 +15,5 @@
   "streaming": { "soundcloud": "https://soundcloud.com/inside-touch/trey-5" }
 }
 ---
+
+KD still playing in 26!

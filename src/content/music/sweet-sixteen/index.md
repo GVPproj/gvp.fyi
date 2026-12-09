@@ -27,4 +27,4 @@
 }
 ---
 
-First issued as a four-track Japanese 12-inch in 2009. The player and track list represent the 2020 two-track digital edition, pairing the album version with a Cadence Weapon mix; the 2010 UK 7-inch also pairs Sweet Sixteen with a Cadence Weapon remix.
+First issued as a four-track Japanese 12-inch in 2009 apparently(? I need to find this!).  Has a fun Cadence Weapon remix shoutout Rollie

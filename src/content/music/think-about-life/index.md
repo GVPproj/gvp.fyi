@@ -74,4 +74,4 @@
 }
 ---
 
-The debut album, originally released by Alien8 Recordings in 2006. This is the 2020 Passovah/Bandcamp edition, including four tracks identified as Japanese-edition bonuses; the original Canadian album has ten tracks.
+Lots to say about this one someday, working on an archive for the band currently.

@@ -45,4 +45,6 @@
 }
 ---
 
+Still pretty jazzed on this record. Unfortunately it came out during early Covid so kinda sputtered, but the originals and the remixes are all super good IMO
+
 To order the physical vinyl, head over to No Bad Days: https://nobaddays.bandcamp.com/album/sense-appeal

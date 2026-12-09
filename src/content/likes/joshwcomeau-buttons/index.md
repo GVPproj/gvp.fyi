@@ -9,3 +9,5 @@
   "image": "./image.webp"
 }
 ---
+
+Using some of these for the music players scattered around here...  JC is a true master of the frontend.

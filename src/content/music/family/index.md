@@ -58,4 +58,4 @@
 }
 ---
 
-The band's second album, originally released by Alien8 Recordings in 2009. Track metadata and artwork represent the 2020 Bandcamp edition.
+Hits bb.

@@ -18,4 +18,4 @@
 }
 ---
 
-A five-song EP issued on 12-inch by Divorce Records. Engineering by Graham Van Pelt, with recording credits shared with David Bryant.
+Super fun band with my main pal Raf, great sax playing from Kabral and the rest...  Good session :)

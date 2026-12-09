@@ -10,4 +10,4 @@
 }
 ---
 
-In use on this site!
+Been in use on this site!  Pretty slow and bad looking on Linux Mint Firefox, so may move off of them at some point.

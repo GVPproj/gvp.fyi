@@ -10,4 +10,3 @@
 }
 ---
 
-Yesterweb’s community archive of tiny 88×31 buttons: a colourful collection of personal-site badges and old-web graphics.

@@ -16,4 +16,4 @@
 }
 ---
 
-A collaborative soundtrack recorded in Canada's national parks. I sang on Kathleen Lake, alongside Ian D’Sa on guitar and Mishka Stein on bass and finger cymbals.
+Recorded in Kluane National Park!

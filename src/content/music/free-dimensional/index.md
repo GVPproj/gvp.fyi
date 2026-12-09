@@ -16,4 +16,4 @@
 }
 ---
 
-Diamond Rings' second album. Discogs credits Graham Van Pelt with guitar on Hand Over My Heart, track 6.
+I played some guitar on this and toured in the backing band.  Deep times with some great pals...

@@ -24,4 +24,4 @@
 }
 ---
 
-A 7-inch single released by Rough Trade, backed with Hanky Panky Nohow.
+A 7-inch single released by Rough Trade, backed with Hanky Panky Nohow (John cale cover) for UK/EU.

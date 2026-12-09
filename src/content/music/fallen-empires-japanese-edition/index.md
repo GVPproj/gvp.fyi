@@ -17,4 +17,4 @@
 }
 ---
 
-The Japanese CD edition (UICP-1131), featuring Called Out in the Dark (Miracle Fortress Remix) as bonus track 15. Released November 16, 2011.
+Snow Patrol were very kind Miracle Fortress fans and directed some of their fans our way which was really nice.

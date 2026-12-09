@@ -69,4 +69,6 @@
 }
 ---
 
-The debut Miracle Fortress album was written, performed, recorded and mixed by Graham Van Pelt at Montreal’s Friendship Cove. Its title refers to the Five Roses flour factory sign overlooking the neighbourhood.
+My first big solo album and still the most successful thing I ever put out.  I definitely tapped into something eternal :)
+
+I listen back sometimes.  Sounds like a little baby me and not anything I could do now vocally.  If you love really well-crafted 60s psych/pop records and also 90s indie rock, I encourage you to try mashing them together too!

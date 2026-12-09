@@ -18,4 +18,4 @@
 }
 ---
 
-New Found Land's self-titled album includes a recording of Everything Works, written by Graham Van Pelt / Miracle Fortress, as track 3. Graham's contribution is songwriting, rather than performance on this recording.
+Really nice cover!

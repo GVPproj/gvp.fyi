@@ -17,4 +17,4 @@
 }
 ---
 
-The four-track 12-inch (OBS12-001), featuring You Oughta Know (Miracle Fortress Remix) on B2, as listed on Discogs. This remix is not included on the current two-track digital edition.
+Did a remix on here before ending up in the band for a bit.  Great cover :)

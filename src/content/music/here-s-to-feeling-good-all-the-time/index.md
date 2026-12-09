@@ -22,3 +22,5 @@
   "artwork": "./artwork.jpg"
 }
 ---
+
+Not sure where I was going with this vocal style.  Not a good period for me IMO but that's all good.

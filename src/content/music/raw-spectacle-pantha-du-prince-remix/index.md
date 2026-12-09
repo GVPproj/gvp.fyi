@@ -23,4 +23,4 @@
 }
 ---
 
-Pantha du Prince's remix of Raw Spectacle. Originally released through RCRD LBL in 2011; the listening link is the Secret City Records digital edition.
+Liked this artist at the time...  Kind of a mixes for cash thing, not much feeling in it

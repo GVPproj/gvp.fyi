@@ -9,3 +9,5 @@
   "image": "./image.jpg"
 }
 ---
+
+For my Waldemar Januszczak heads out there.

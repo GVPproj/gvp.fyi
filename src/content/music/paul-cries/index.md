@@ -24,4 +24,4 @@
 }
 ---
 
-A 7-inch single issued by Every Conversation Records (EVERY001), backed with Going Deaf In The Summer. The artwork is a photograph of an inscribed sleeve.
+A 7-inch single issued by Every Conversation Records (EVERY001), backed with Going Deaf In The Summer.  For our Japanese pals

@@ -16,4 +16,4 @@
 }
 ---
 
-The trio's self-titled five-track CD (EGR003). Discogs lists Graham Van Pelt for engineering, mixing and mastering, and production alongside the band.
+My hometown musical heroes band (see also, Lungbutter and Tasty, Stratford bands)...  Recorded this at school while studying audio engineering

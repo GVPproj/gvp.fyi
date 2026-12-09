@@ -18,4 +18,4 @@
 }
 ---
 
-Originally released on cassette in 2009. Choke was recorded by Graham Van Pelt, credited as ‘Graeme Van Pelt’; the other three songs were recorded by Dead Wife. The player presents the 2015 digital edition.
+Recorded a few of their tunes, I think only one came out...  Really great band and fun moment in mtl

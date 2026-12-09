@@ -21,4 +21,4 @@
 }
 ---
 
-Recorded in 2010 and released in 2017 by Passovah Records. Available on the band's Bandcamp as a standalone track.
+Our last tune... and a goodie

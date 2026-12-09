@@ -15,3 +15,5 @@
   "streaming": { "soundcloud": "https://soundcloud.com/inside-touch/kawhi" }
 }
 ---
+
+Made some outsider techno at the Pines studio in montreal... Sophia drew/painted some BBall heroes for the cover including a young Kawhi (so innocent then haha)

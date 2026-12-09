@@ -25,4 +25,4 @@
 }
 ---
 
-A UK promotional CD single with radio-edit and album versions of Miscalculations. The image shows the promotional disc; no sleeve artwork was recovered.
+My favourite lyric of anything I did as MF.  People still quote this one back to me now and again...

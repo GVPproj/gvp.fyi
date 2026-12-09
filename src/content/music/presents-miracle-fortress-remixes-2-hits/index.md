@@ -24,4 +24,6 @@
 }
 ---
 
-A two-track 7-inch issued by Every Conversation Records (EVERY006), with Graham Van Pelt remixes of Paul Cries and Money.
+A two-track 7-inch issued by Every Conversation Records (EVERY006), with my remixes of Paul Cries and Money.
+
+My extremely brief Blog House era

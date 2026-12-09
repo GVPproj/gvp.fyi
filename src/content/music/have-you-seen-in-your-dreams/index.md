@@ -24,4 +24,4 @@
 }
 ---
 
-A 12-inch single released by Secret City Records, backed with Hanky Panky Nohow.
+A 12-inch single released by Secret City Records, backed with Hanky Panky Nohow (a John Cale cover I made with Jordan Robson-Cramer who did Magic Weapon and played in Sunset Rubdown - now runs a nice record shop in Mtl)
