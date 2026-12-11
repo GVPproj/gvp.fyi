@@ -1,6 +1,21 @@
 ---
+import ContentRow from '../components/ContentRow.astro';
 import HomePortrait from '../components/HomePortrait.astro';
 import Layout from '../layouts/Layout.astro';
+import { getLikes } from '../lib/likes-collection';
+import { getMusicReleases } from '../lib/music-releases';
+import { getRadioEpisodes } from '../lib/radio-episodes';
+import { getSoftwareProjects } from '../lib/software-projects';
+
+const [releases, episodes, projects, likes] = await Promise.all([
+  getMusicReleases(), getRadioEpisodes(), getSoftwareProjects(), getLikes(),
+]);
+const rows = [
+  { id: 'latest-albums', title: 'Albums', titleHref: '/music', items: releases },
+  { id: 'latest-radio', title: 'Radio', titleHref: '/radio', items: episodes },
+  { id: 'latest-software', title: 'Software', titleHref: '/software', items: projects.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)) },
+  { id: 'latest-likes', title: 'Likes', titleHref: '/likes', items: likes },
+];
 ---
 
 <Layout>
@@ -12,12 +27,45 @@ import Layout from '../layouts/Layout.astro';
     </div>
     <HomePortrait />
   </div>
+  <div class="home-latest">
+    {rows.map(({ items, ...heading }) => <ContentRow titlePrefix="Latest" {...heading} items={items.slice(0, 5)} />)}
+  </div>
 </Layout>
 
 <style>
+  .home-latest {
+    display: grid;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: var(--collection-max-width);
+    container: latest / inline-size;
+    --row-tracks: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-latest :global(li:nth-child(5)) {
+    display: none;
+  }
+
+  /* Leave room for the heading, gutters and at least 8rem per card. */
+  @container latest (min-width: 51rem) {
+    .home-latest :global(.content-row) { --row-tracks: repeat(4, minmax(0, 1fr)); }
+  }
+
+  @container latest (min-width: 60rem) {
+    .home-latest :global(.content-row) { --row-tracks: repeat(5, minmax(0, 1fr)); }
+    .home-latest :global(li:nth-child(5)) { display: list-item; }
+  }
+
+  :global(main):has(> .home-hero) {
+    padding-block-start: 0;
+  }
+
   .home-hero {
     display: grid;
+    align-content: center;
     place-items: center;
+    min-block-size: calc(100svh - var(--nav-target-height) - 1px);
+    padding-block: clamp(2rem, 6svh, 5rem);
     gap: 2rem;
     width: min(100%, 36rem);
     color: var(--color-accent-secondary);
@@ -42,11 +90,6 @@ import Layout from '../layouts/Layout.astro';
   }
 
   @media (width < 56rem) {
-    .home-hero {
-      margin-top: 4rem;
-      margin-bottom: 4rem;
-    }
-
     .home-intro {
       grid-row: 2;
       gap: 1.25rem;

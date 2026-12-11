@@ -53,6 +53,7 @@
   --collection-gutter: calc(3 * var(--grid-cell));
   --collection-inset: max(var(--collection-gutter), calc((100% - var(--collection-max-width)) / 2));
   --site-bar-inline-padding: var(--grid-cell);
+  --nav-target-height: calc(4 * var(--grid-cell));
   scroll-padding-block-start: 3.5rem;
 
   background: var(--color-background);
@@ -185,6 +186,10 @@ body {
   font-size: 1rem;
   line-height: 1.7;
   font-synthesis: none;
+}
+
+@media (pointer: coarse) {
+  :root { --nav-target-height: calc(6 * var(--grid-cell)); }
 }
 
 @media (width < 48rem) {

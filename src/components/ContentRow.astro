@@ -18,11 +18,13 @@ export interface ContentRowItem {
 interface Props {
   id: string;
   title: string;
+  titleHref?: string;
+  titlePrefix?: string;
   summary?: string;
   items: ContentRowItem[];
   layout?: 'row' | 'grid';
 }
-const { id, title, summary, items, layout = 'row' } = Astro.props;
+const { id, title, titleHref, titlePrefix, summary, items, layout = 'row' } = Astro.props;
 const heading = `${id}-heading`;
 const ItemsList = layout === 'grid' ? PixelBox : 'ul';
 const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem), 320px' : '192px';
@@ -30,7 +32,7 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
 
 <section class:list={['content-row', { 'content-row-grid': layout === 'grid' }]} aria-labelledby={heading}>
   <div class="content-row-info">
-    <h2 id={heading}>{title}</h2>
+    <h2 id={heading}>{titlePrefix && `${titlePrefix} `}{titleHref ? <a href={titleHref}>{title}</a> : title}</h2>
     {summary && <p>{summary}</p>}
   </div>
   <ItemsList as={layout === 'grid' ? 'ul' : undefined} id={`${id}-items`} aria-label={`${title} items`}>
@@ -149,17 +151,21 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
   .content-row-info { display: flex; flex-direction: column; justify-content: center; align-self: start; min-height: var(--first-row-height, var(--preview-size)); text-align: center; overflow-wrap: anywhere; }
   .content-row:not(.content-row-grid) h2 { font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 400; line-height: calc(3 * var(--grid-cell)); margin: 0 0 var(--grid-cell); }
   p { margin: 0; color: var(--color-text-muted); font-size: .8rem; line-height: calc(2 * var(--grid-cell)); }
-  ul { display: grid; grid-template-columns: repeat(auto-fill, min(100%, var(--preview-size))); gap: calc(2 * var(--grid-cell)); min-width: 0; list-style: none; padding: var(--grid-cell); margin: 0; }
+  ul { display: grid; grid-template-columns: var(--row-tracks, repeat(auto-fill, min(100%, var(--preview-size)))); gap: calc(2 * var(--grid-cell)); min-width: 0; list-style: none; padding: var(--grid-cell); margin: 0; }
+  /* Measure the cards at their natural height, not stretched to the heading's previous measurement. */
+  .content-row:not(.content-row-grid) > ul { align-self: start; }
   /* Share spare space in whole cells; leave only the remainder after the last card. */
   @supports (width: calc(1px * (1px / 1px))) {
     .content-row:not(.content-row-grid) ul {
       --gap: calc(2 * var(--grid-cell));
       --count: max(1, round(down, (100% + var(--gap)) / (var(--preview-size) + var(--gap)), 1));
-      grid-template-columns: repeat(auto-fill, round(down, (100% + var(--gap)) / var(--count) - var(--gap), var(--grid-cell)));
+      grid-template-columns: var(--row-tracks, repeat(auto-fill, round(down, (100% + var(--gap)) / var(--count) - var(--gap), var(--grid-cell))));
     }
   }
   li { position: relative; min-width: 0; }
   a { display: block; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  h2 a { display: inline; text-decoration: underline; text-underline-offset: .15em; }
+  h2 a:is(:hover, :focus-visible) { color: var(--color-accent); }
   li > a { font-size: .85rem; line-height: calc(3 * var(--grid-cell)); }
   .content-title, .subtitle, .item-metadata { display: block; text-align: center; }
   .subtitle, .item-metadata { margin-top: var(--grid-cell); }

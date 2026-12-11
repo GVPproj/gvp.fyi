@@ -38,6 +38,31 @@ after(async () => {
   await workspace?.cleanup();
 });
 
+test('Homepage rows shrink to their captions when the cards reflow', async () => {
+  const page = await browser.newPage({ viewport: { width: 768, height: 800 } });
+  try {
+    await page.goto(`${origin}/`);
+    const row = page.locator('.home-latest section').first();
+    await page.waitForFunction(() => document.querySelector('.home-latest section')?.style.getPropertyValue('--first-row-height'));
+    for (const [width, expected] of [[768, [2, 2]], [1151, [5]], [920, [4]]]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { counts, space } = await row.evaluate(async section => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const cards = Array.from(section.querySelectorAll('li > a'), link => link.getBoundingClientRect()).filter(rect => rect.width);
+        const tops = [...new Set(cards.map(rect => rect.top))];
+        return {
+          counts: tops.map(top => cards.filter(rect => rect.top === top).length),
+          space: section.getBoundingClientRect().bottom - Math.max(...cards.map(rect => rect.bottom)),
+        };
+      });
+      assert.deepEqual(counts, expected);
+      assert.ok(space <= 26, `Excess space below captions at ${width}px: ${space}px`);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test('Themed cursors preserve interaction states and native fallbacks', async () => {
   const page = await browser.newPage({ viewport: desktopViewport, colorScheme: 'dark' });
   try {

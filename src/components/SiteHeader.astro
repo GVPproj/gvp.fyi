@@ -198,7 +198,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     top: 0;
     z-index: 10;
     align-items: center;
-    --nav-target-height: calc(4 * var(--grid-cell));
     padding-inline: var(--collection-inset) var(--site-bar-inline-padding);
   }
 
@@ -227,10 +226,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   @media (pointer: fine) {
     .header-preferences { --preference-toggle-width: 1.75rem; }
-  }
-
-  @media (pointer: coarse) {
-    header { --nav-target-height: calc(6 * var(--grid-cell)); }
   }
 
   .home {
