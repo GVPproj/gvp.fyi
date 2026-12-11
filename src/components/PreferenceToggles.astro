@@ -1,20 +1,22 @@
 ---
-import PixelIcon from './elements/PixelIcon.astro';
+// Lucide sun, moon and adapted waves. License: public/licenses/lucide.txt.
+// Each successive pair of Béziers repeats the wave at a 10-unit interval.
+const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2';
 ---
 <div class="preference-toggles">
   <button type="button" class="motion-toggle" data-motion-toggle>
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges">
-      <path fill-rule="evenodd" d="M1 3h22v14H1z M3 5v10h18V5z" />
-      <path d="M10 17h4v2h4v2H6v-2h4z" />
-      <g class="pixels"><rect x="6" y="10" width="2" height="2" /><rect x="11" y="10" width="2" height="2" /><rect x="16" y="10" width="2" height="2" /></g>
+    <svg class="waves" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+      <g class="wave-track">
+        {[5, 11, 17].map(y => <path d={wave} transform={`translate(0 ${y})`} />)}
+      </g>
     </svg>
     <span class="mobile-label">Toggle motion</span>
     <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
   </button>
   <button type="button" class="theme-toggle" data-theme-toggle>
-    <span class="theme-light-action"><PixelIcon name="sun" /><span class="toggle-label">Switch to light theme</span></span>
-    <span class="theme-dark-action"><PixelIcon name="moon" /><span class="toggle-label">Switch to dark theme</span></span>
-    <span class="mobile-label">Togggle theme</span>
+    <span class="theme-light-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg><span class="toggle-label">Switch to light theme</span></span>
+    <span class="theme-dark-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg><span class="toggle-label">Switch to dark theme</span></span>
+    <span class="mobile-label">Toggle theme</span>
   </button>
 </div>
 
@@ -68,10 +70,10 @@ import PixelIcon from './elements/PixelIcon.astro';
   :global(:root:not([data-motion])) .motion-toggle,
   :global(:root[data-motion='off']) .motion-off-action,
   :global(:root[data-motion='on']) .motion-on-action { display: none; }
-  :global(:root[data-motion='on']) .pixels rect { animation: pixel-hop 1.8s steps(1) var(--delay, 0s) infinite; }
-  .pixels rect:nth-child(2) { --delay: .2s; }
-  .pixels rect:nth-child(3) { --delay: .4s; }
-  @keyframes pixel-hop { 20% { translate: 0 -2px; } 40% { translate: none; } }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .waves { clip-path: inset(0 1px round 2px); }
+  :global(:root[data-motion='on']) .wave-track { animation: wave-drift 1.8s linear infinite; }
+  @keyframes wave-drift { to { transform: translateX(-10px); } }
 
   button > .mobile-label { display: none; }
   @media (width < 48rem) {
