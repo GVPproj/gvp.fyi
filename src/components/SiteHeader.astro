@@ -2,7 +2,6 @@
 import Sig from './elements/Sig.astro'
 import PixelMenu from './elements/PixelMenu.astro'
 import PreferenceToggles from './PreferenceToggles.astro'
-import SiteBadges from './SiteBadges.astro'
 import MiniPlayer from './cd-player/MiniPlayer.astro'
 
 interface Props { hasTracks: boolean }
@@ -65,7 +64,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   <div class="header-actions">
     <div class="header-preferences"><PreferenceToggles /></div>
     {hasTracks && <MiniPlayer />}
-    <div class="header-badges"><SiteBadges /></div>
     <button type="button" commandfor="site-nav" command="show-modal" aria-haspopup="dialog" class="menu-toggle mobile-toggle" aria-label="Open menu">
       <PixelMenu />
     </button>
@@ -104,7 +102,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
         </ul>
       </nav>
       <div class="drawer-preferences"><PreferenceToggles /></div>
-      <div class="drawer-badges"><SiteBadges /></div>
     </div>
   </dialog>
 </header>
@@ -133,10 +130,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     const actions = header?.querySelector('.header-actions')
     const utilitiesToggle = actions?.querySelector<HTMLButtonElement>('.utilities-toggle')
     const mobileToggle = actions?.querySelector<HTMLButtonElement>('.mobile-toggle')
-    const headerBadges = actions?.querySelector('.header-badges')
-    const drawerBadges = panel?.querySelector('.drawer-badges')
+    const headerPreferences = actions?.querySelector('.header-preferences')
+    const drawerPreferences = panel?.querySelector('.drawer-preferences')
     const player = header?.querySelector('[data-mini-player]')
-    if (!drawer || !headerBadges || !drawerBadges) return
+    if (!drawer || !headerPreferences || !drawerPreferences) return
 
     const options = { signal: controller.signal }
     if (!('commandForElement' in HTMLButtonElement.prototype)) {
@@ -167,8 +164,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     const desktop = window.matchMedia('(min-width: 83.25rem)')
     const inlineNav = window.matchMedia('(min-width: 48rem)')
     const placePlayer = () => {
-      const badges = desktop.matches ? headerBadges : drawerBadges
-      if (player && player.nextElementSibling !== badges) badges.before(player)
+      const preferences = desktop.matches ? headerPreferences : drawerPreferences
+      if (player && player.previousElementSibling !== preferences) preferences.after(player)
     }
     placePlayer()
     desktop.addEventListener('change', () => {
@@ -198,7 +195,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     top: 0;
     z-index: 10;
     align-items: center;
-    padding-inline: var(--collection-inset) var(--site-bar-inline-padding);
+    padding-inline: var(--collection-inset);
   }
 
   .header-actions {
@@ -209,18 +206,15 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     gap: 0.25rem;
   }
 
-  /* The full row previously wrapped at 1311px. Switch about 20px earlier. */
   @media (width < 83.25rem) {
     .header-preferences,
-    .header-badges,
     .header-actions > :global([data-mini-player][inert]) { display: none; }
   }
 
   @media (width >= 83.25rem) {
     header { column-gap: 1rem; }
     .header-actions { gap: .5rem; }
-    .header-actions > :global([data-mini-player]),
-    .header-badges { flex: none; }
+    .header-actions > :global([data-mini-player]) { flex: none; }
     button.menu-toggle { display: none; }
   }
 
@@ -409,7 +403,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   .menu-close {
     position: fixed;
     inset-block-start: 0;
-    inset-inline-end: var(--site-bar-inline-padding);
+    inset-inline-end: var(--collection-inset);
     z-index: 10;
   }
 
@@ -432,7 +426,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     button.mobile-toggle { display: none; }
     #site-nav::backdrop { background: transparent; }
     #site-nav {
-      inset: calc(var(--nav-target-height) + .375rem) var(--site-bar-inline-padding) auto auto;
+      inset: calc(var(--nav-target-height) + .375rem) var(--collection-inset) auto auto;
       width: max-content;
       max-height: calc(100dvh - var(--nav-target-height) - .75rem);
       margin: 0;
@@ -447,7 +441,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       .menu-toggle { anchor-name: --header-menu; }
       #site-nav {
         position-anchor: --header-menu;
-        inset: anchor(bottom, var(--nav-target-height)) anchor(right, var(--site-bar-inline-padding)) auto auto;
+        inset: anchor(bottom, var(--nav-target-height)) anchor(right, var(--collection-inset)) auto auto;
         margin-top: .375rem;
       }
     }
@@ -504,7 +498,6 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     .drawer-panel nav > ul > li:first-child { grid-column: 1 / -1; margin-bottom: clamp(.5rem, 2.5dvh, 1.5rem); }
     .drawer-panel nav > ul > li + li { border-top: 1px solid var(--color-border-muted); }
     .drawer-home :global(.sig) { max-inline-size: 7.5rem; }
-    .drawer-badges :global(.site-badges) { justify-content: space-between; }
 
     #site-nav:modal .drawer-panel { transform: none; }
 

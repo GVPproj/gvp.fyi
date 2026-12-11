@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import SiteHeader from '../components/SiteHeader.astro';
+import SiteBadges from '../components/SiteBadges.astro';
 import { siteSettings } from '../lib/site-settings';
 import { getDatedEntries } from '../lib/dated-entries';
 import '../styles/global.css';
@@ -94,6 +95,10 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
         </li>)}</ol>
       </noscript>}
     </main>
+    <footer class="site-footer">
+      <small>© {new Date().getFullYear()}</small>
+      <SiteBadges />
+    </footer>
     <div id="cd-playback" hidden data-tracks={JSON.stringify(tracks)} transition:persist="cd-playback" transition:animate="none">
       <audio preload="none"></audio>
     </div>
@@ -101,6 +106,16 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
 </html>
 
 <style>
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--grid-cell);
+    margin-block-start: calc(6 * var(--grid-cell));
+    padding: calc(2 * var(--grid-cell)) var(--collection-inset);
+  }
+
   noscript, noscript audio {
     max-inline-size: 100%;
   }

@@ -302,13 +302,13 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       if (!mayAlreadyHaveFocus || !await motion.evaluate(button => button === document.activeElement)) await tabTo(motion);
       await tabTo(preferences.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     };
-    const headerBadges = actions.locator('.header-badges');
+    const footer = tab.getByRole('contentinfo');
     await tabThroughPreferences(actions.locator('.header-preferences'));
     await tabThroughPlayer(actions);
-    await tabThroughBadges(headerBadges);
     await tabTo(episodeLink);
     await tabTo(shortcut);
     assert.equal(await shortcutOpacity(), '1');
+    await tabThroughBadges(footer);
     await episodeLink.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
@@ -322,7 +322,6 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     const openMenu = tab.getByRole('button', { name: 'Open menu', exact: true });
     const drawer = tab.locator('#site-nav');
     const drawerPanel = drawer.locator('.drawer-panel');
-    const drawerBadges = drawer.locator('.drawer-badges');
     const mobile = tab.getByRole('navigation', { name: 'Mobile navigation', exact: true });
     const closeMenu = drawer.getByRole('button', { name: 'Close menu', exact: true });
     const mobileRadio = namedLink(mobile, 'Radio');
@@ -353,7 +352,6 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       // Opening a dialog as a popover can focus its first visible control.
       await tabThroughPreferences(preferences, { mayAlreadyHaveFocus: true });
       await tabThroughPlayer(drawer);
-      await tabThroughBadges(drawerBadges);
       await tab.keyboard.press('Escape');
       assert.ok(!await isDrawerOpen());
       await assertFocused(openMenu);
@@ -366,7 +364,6 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     await tab.setViewportSize({ width: 767, height: 844 });
     assert.equal(await desktop.isVisible(), false);
     assert.equal(await mobile.isVisible(), false);
-    assert.ok(await headerBadges.isHidden());
     assert.ok(await actions.locator('.header-preferences').isHidden());
     await home.focus();
     await tabTo(openMenu);
@@ -386,7 +383,6 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     for (const [name] of mobileLinks) await tabTo(namedLink(mobile, name));
     await tabThroughPreferences(drawerPanel.locator('.drawer-preferences'));
     await tabThroughPlayer(drawerPanel);
-    await tabThroughBadges(drawerBadges);
     const crossBoundary = async (key, target) => {
       await tab.keyboard.press(key);
       // Native dialogs can visit browser chrome before returning to the document.
@@ -394,7 +390,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       await assertFocused(target);
     };
     await crossBoundary('Tab', closeMenu);
-    await crossBoundary('Shift+Tab', namedLink(drawerBadges, 'Accessibility statement'));
+    await crossBoundary('Shift+Tab', drawerPanel.getByRole('button', { name: 'Next track', exact: true }));
     await tab.keyboard.press('Escape');
     assert.ok(await drawer.isHidden());
     assert.equal(await scrollLocked(), false);
@@ -424,6 +420,8 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     assert.ok(Math.abs(preview.width - preview.height) < 1);
     await openMenu.focus();
     await tabTo(episodeLink);
+    await tabThroughBadges(footer);
+    await episodeLink.focus();
     await tab.keyboard.press('Enter');
     await tab.waitForURL('**/radio/afw-2026-10-20');
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

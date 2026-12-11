@@ -64,7 +64,7 @@ test('an offline build publishes the complete RSS catalogue with local canonical
   }
 });
 
-test('every content page advertises RSS and renders native subscription links in the header and drawer', async () => {
+test('every content page advertises RSS and renders a native subscription link in the site footer', async () => {
   const output = join(workspace.directory, 'dist');
   const pages = (await readdir(output, { recursive: true })).filter(path => path.endsWith('.html'));
   assert.ok(pages.length > 100);
@@ -73,15 +73,17 @@ test('every content page advertises RSS and renders native subscription links in
     if (document.querySelector('meta[http-equiv="refresh"]')) continue;
     const discovery = document.querySelector('head link[rel="alternate"][type="application/rss+xml"]');
     assert.equal(discovery?.getAttribute('href'), 'https://gvp.fyi/rss.xml', path);
-    for (const badges of ['.site-header .header-actions .header-badges', '#site-nav .drawer-badges']) {
-      const links = document.querySelectorAll(`${badges} a[href="/rss.xml"]`);
-      assert.equal(links.length, 1, `${path}: ${badges}`);
-      const [link] = links;
-      assert.equal(link.querySelector('img')?.getAttribute('alt'), 'RSS Feed', path);
-      assert.equal(link.getAttribute('target'), '_blank', path);
-      assert.equal(link.hasAttribute('tabindex'), false, path);
-      assert.equal(link.hasAttribute('data-astro-reload'), true, path);
-    }
+    const badges = document.querySelectorAll('.site-badges');
+    assert.equal(badges.length, 1, path);
+    assert.ok(badges[0].closest('footer'), path);
+    assert.equal(badges[0].closest('.site-header, #site-nav, main'), null, path);
+    const links = badges[0].querySelectorAll('a[href="/rss.xml"]');
+    assert.equal(links.length, 1, path);
+    const [link] = links;
+    assert.equal(link.querySelector('img')?.getAttribute('alt'), 'RSS Feed', path);
+    assert.equal(link.getAttribute('target'), '_blank', path);
+    assert.equal(link.hasAttribute('tabindex'), false, path);
+    assert.equal(link.hasAttribute('data-astro-reload'), true, path);
   }
 });
 
@@ -196,19 +198,7 @@ test('RSS subscription works with keyboard alone, no JavaScript and reduced moti
         }
         assert.fail(`${target} should receive Tab focus at ${width}px`);
       };
-      const headerBadges = tab.locator('.site-header .header-actions .header-badges');
-      const drawer = tab.locator('#site-nav');
-      let badges = headerBadges;
-      if (width === 390) {
-        assert.equal(await headerBadges.isVisible(), false);
-        assert.equal(await drawer.isVisible(), false);
-        await tabUntilFocused(tab.getByRole('button', { name: 'Open menu', exact: true }));
-        await tab.keyboard.press('Enter');
-        assert.equal(await tab.locator('dialog#site-nav[popover]:modal').count(), 1);
-        assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden');
-        badges = drawer.locator('.drawer-badges');
-      }
-      const link = badges.getByRole('link', { name: 'RSS Feed', exact: true });
+      const link = tab.getByRole('contentinfo').getByRole('link', { name: 'RSS Feed', exact: true });
       assert.equal(await link.count(), 1);
       await tabUntilFocused(link);
       assert.notEqual(await link.evaluate(element => getComputedStyle(element).outlineStyle), 'none');

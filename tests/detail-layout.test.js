@@ -229,7 +229,7 @@ test('the pinned header spans the viewport while detail articles stay centered',
         const layoutWidth = await page.locator('html').evaluate(el => el.getBoundingClientRect().width);
         assert.equal(header.x, 0, path);
         assert.equal(header.width, layoutWidth, path);
-        assert.equal(await page.locator('footer.site-footer').count(), 0, path);
+        assert.equal(await page.getByRole('contentinfo').locator('.site-badges').count(), 1, path);
         // Center the article on the spacing grid with whole cells on either side.
         const cell = 8;
         const columnWidth = path.startsWith('/blog/') ? testimonials.width : Math.min(84 * cell, Math.floor((layoutWidth - 48) / (2 * cell)) * 2 * cell);
@@ -262,10 +262,11 @@ test('music rows stay aligned with the signature and header controls fit the vie
       }));
       assert.ok(edges.length > 4);
       const row = edges[0];
+      const lastBadge = await page.locator('footer .site-badges a').last().boundingBox();
+      assert.equal(lastBadge.x + lastBadge.width, row.right, `footer inset at ${width}px`);
       const signature = await page.locator('.site-header .home .sig').boundingBox();
       assert.equal(signature.x, row.left, `signature inset at ${width}px`);
       const desktop = width >= 1332;
-      const badges = page.locator('.header-badges');
       const preferences = page.locator('.header-preferences');
       const menu = page.getByRole('button', { name: 'Open menu' });
       if (desktop) {
@@ -273,13 +274,9 @@ test('music rows stay aligned with the signature and header controls fit the vie
         const player = await page.locator('.header-actions [data-mini-player]').boundingBox();
         const nav = await page.locator('nav.desktop').boundingBox();
         assert.ok(signature.x + signature.width <= nav.x);
-        const badgeBox = await badges.boundingBox();
-        assert.ok(player.x + player.width <= badgeBox.x, `player is to the left of the badges at ${width}px`);
-        const rightEdge = await page.locator('.site-header').evaluate(header =>
-          header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight));
-        assert.equal(badgeBox.x + badgeBox.width, rightEdge, `controls align to the right at ${width}px`);
+        assert.equal(player.x + player.width, row.right, `player inset at ${width}px`);
         const middle = signature.y + signature.height / 2;
-        for (const box of [nav, player, badgeBox]) assert.ok(box.y <= middle && middle <= box.y + box.height, `single header row at ${width}px`);
+        for (const box of [nav, player]) assert.ok(box.y <= middle && middle <= box.y + box.height, `single header row at ${width}px`);
         let right = nav.x + nav.width;
         for (const setting of ['motion', 'theme']) {
           const box = await preferences.locator(`[data-${setting}-toggle]`).boundingBox();
@@ -296,9 +293,9 @@ test('music rows stay aligned with the signature and header controls fit the vie
         } else {
           assert.deepEqual(await page.locator('.site-header :is(a,button):visible').evaluateAll(nodes => nodes.map(el => el.tagName)), ['A', 'BUTTON']);
         }
-        assert.ok(signature.x + signature.width <= box.x && box.x + box.width <= width);
+        assert.ok(signature.x + signature.width <= box.x);
+        assert.equal(box.x + box.width, row.right, `menu inset at ${width}px`);
         assert.ok(box.y <= signature.y + signature.height / 2 && signature.y + signature.height / 2 <= box.y + box.height);
-        assert.ok(await badges.isHidden());
       }
       for (const box of edges) {
         for (const offset of [box.left - x, box.right - x, box.top - y, box.bottom - y]) {
@@ -311,28 +308,33 @@ test('music rows stay aligned with the signature and header controls fit the vie
   }
 });
 
-test('the three badges fit in the desktop header and remain available in both menu layouts', async () => {
+test('the three badges appear once, right-aligned in the site footer across layouts', async () => {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   try {
     for (const width of [1332, 1331, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${origin}/`);
       assert.equal(await page.getByRole('button', { name: /Under construction/ }).count(), 0);
-      if (width < 1332) await page.getByRole('button', { name: 'Open menu' }).click();
-      const links = page.locator('.site-badges:visible');
+      assert.equal(await page.locator('.site-badges').count(), 1);
+      const footer = page.getByRole('contentinfo');
+      assert.equal(await footer.count(), 1);
+      const links = footer.locator('.site-badges');
       assert.equal(await links.getByRole('link').count(), 3);
       const webrings = await links.getByRole('link', { name: 'Webrings' }).boundingBox();
       const rss = await links.getByRole('link', { name: 'RSS Feed' }).boundingBox();
       const accessibility = await links.getByRole('link', { name: 'Accessibility statement' }).boundingBox();
+      const notice = footer.locator('small');
+      assert.equal(await notice.textContent(), `© ${new Date().getFullYear()}`);
+      const credit = await notice.boundingBox();
+      assert.ok(credit.x + credit.width < webrings.x && Math.abs(credit.y + credit.height / 2 - webrings.y - webrings.height / 2) < 1,
+        `copyright sits to the left of the badges at ${width}px`);
       const gap = await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap));
       assert.equal(rss.x, webrings.x + webrings.width + gap);
       assert.equal(rss.y, webrings.y);
-      if (width === 1332) {
-        assert.equal(accessibility.x, rss.x + rss.width + gap);
-        assert.equal(accessibility.y, rss.y);
-      } else if (width < 768) {
-        assert.ok(accessibility.y > rss.y);
-      }
+      assert.equal(accessibility.x, rss.x + rss.width + gap);
+      assert.equal(accessibility.y, rss.y);
+      const rightEdge = await footer.evaluate(el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight));
+      assert.equal(accessibility.x + accessibility.width, rightEdge, `badge row aligns right at ${width}px`);
     }
   } finally {
     await page.close();
@@ -568,12 +570,12 @@ test('the nav CD player keeps keyboard focus reachable across the responsive bre
     const mini = page.locator('[data-mini-player]');
     const original = await mini.elementHandle();
     await page.setViewportSize({ width: 1332, height: 740 });
-    await page.locator('.header-actions [data-mini-player]:has(+ .header-badges)').waitFor({ state: 'visible' });
+    await page.locator('.header-actions .header-preferences + [data-mini-player]').waitFor({ state: 'visible' });
     assert.ok(await hasFocus(play), 'the same transport control keeps focus on desktop');
 
     assert.ok(await mini.evaluate((el, original) => el === original, original));
     await page.setViewportSize({ width: 1331, height: 740 });
-    await page.locator('#site-nav [data-mini-player]').waitFor({ state: 'attached' });
+    await page.locator('#site-nav .drawer-preferences + [data-mini-player]').waitFor({ state: 'attached' });
     assert.ok(await mini.evaluate((el, original) => el === original, original));
     assert.ok(await hasFocus(menu), 'focus moves to the menu button when the player is hidden');
   } finally {
@@ -641,17 +643,10 @@ test('the homepage CD plays after visiting About and returning', async () => {
         const nav = container.getByRole('navigation', { name: 'Mobile navigation' });
         assert.ok(await nav.getByRole('link', { name: 'Home', exact: true }).locator('svg.sig').isVisible());
         const links = await nav.boundingBox();
-        // On short screens the drawer scrolls; badges end its content, not necessarily its viewport.
-        const contentEnd = await container.evaluate(el => el.getBoundingClientRect().top
-          + el.clientTop + el.scrollHeight - el.scrollTop - parseFloat(getComputedStyle(el).paddingBlockEnd));
         for (const setting of ['motion', 'theme']) {
           const box = await container.locator(`.drawer-preferences [data-${setting}-toggle]`).boundingBox();
           assert.ok(box && links.y + links.height <= box.y && box.y + box.height <= player.y, `${setting} fits between navigation and player`);
         }
-        const badges = await container.locator('.drawer-badges').boundingBox();
-        assert.ok(player.y + player.height < badges.y, 'the badges follow the player');
-        assert.ok(Math.abs(contentEnd - (badges.y + badges.height)) < 1,
-          'the badges sit at the bottom of the drawer');
       }
       assert.ok(player.x >= bar.x && player.x + player.width <= bar.x + bar.width);
       if (!mobile) assert.ok(player.y >= bar.y && player.y + player.height <= bar.y + bar.height);

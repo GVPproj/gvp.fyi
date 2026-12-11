@@ -73,7 +73,8 @@ test('the homepage keeps the intro without the rack, with testimonials on About'
   assert.equal(home.querySelector('.cd-player'), null);
   assert.equal(home.querySelectorAll('[data-mini-player]').length, 1);
   assert.ok(home.querySelector('.site-header .header-actions [data-mini-player]'));
-  assert.equal(home.querySelector('.site-footer, .construction-toggle, #construction-worker'), null);
+  assert.ok(home.querySelector('footer.site-footer .site-badges'));
+  assert.equal(home.querySelector('.construction-toggle, #construction-worker'), null);
   assert.equal(home.querySelector('main .latest-post, main .content-row, main #testimonials'), null);
 
   const about = await page('about');

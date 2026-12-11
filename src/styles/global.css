@@ -52,7 +52,6 @@
   --collection-max-width: 87rem;
   --collection-gutter: calc(3 * var(--grid-cell));
   --collection-inset: max(var(--collection-gutter), calc((100% - var(--collection-max-width)) / 2));
-  --site-bar-inline-padding: var(--grid-cell);
   --nav-target-height: calc(4 * var(--grid-cell));
   scroll-padding-block-start: 3.5rem;
 
@@ -176,7 +175,7 @@
 body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   isolation: isolate;
   min-height: 100vh;
   min-height: 100svh;
@@ -199,7 +198,6 @@ body {
 /* Match main's rounded width until the collection reaches its max width. */
 @supports (padding: mod(50%, 1px)) {
   :root {
-    --site-bar-inline-padding: calc(var(--grid-cell) + mod(50%, var(--grid-cell)));
     --collection-inset: max(calc(var(--collection-gutter) + mod(50%, var(--grid-cell))), calc((100% - var(--collection-max-width)) / 2));
   }
 }
