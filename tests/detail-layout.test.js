@@ -126,13 +126,13 @@ test('The theme toggle follows system preference until overridden and remembers 
       const style = getComputedStyle(element);
       return [style.colorScheme, style.backgroundColor, style.color, style.cursor];
     });
-    assert.deepEqual((await palette()).slice(0, 3), ['light', 'rgb(250, 250, 250)', 'rgb(56, 58, 66)']);
+    assert.deepEqual((await palette()).slice(0, 3), ['light', 'rgb(255, 255, 255)', 'rgb(10, 11, 16)']);
     assert.match((await palette())[3], /\/cursors\/atom-one-light\/default\.png/);
     await page.emulateMedia({ forcedColors: 'active' });
     assert.equal((await palette())[3], 'default');
     await page.emulateMedia({ forcedColors: 'none', colorScheme: 'dark' });
     await lightAction.waitFor();
-    assert.deepEqual((await palette()).slice(0, 3), ['dark', 'rgb(33, 37, 43)', 'rgb(213, 217, 223)']);
+    assert.deepEqual((await palette()).slice(0, 3), ['dark', 'rgb(16, 18, 38)', 'rgb(245, 245, 255)']);
     await lightAction.focus();
     await page.keyboard.press('Space');
     assert.equal(await root.getAttribute('data-theme'), 'light');
@@ -141,7 +141,8 @@ test('The theme toggle follows system preference until overridden and remembers 
     await page.setViewportSize({ width: 390, height: 844 });
     const openMenu = page.getByRole('button', { name: 'Open menu' });
     await openMenu.click();
-    await darkAction.click();
+    const mobileTheme = page.getByRole('button', { name: 'Toggle theme' });
+    await mobileTheme.click();
     assert.equal(await root.getAttribute('data-theme'), 'dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await page.evaluate(() => document.addEventListener('astro:after-swap', () => {
@@ -152,7 +153,7 @@ test('The theme toggle follows system preference until overridden and remembers 
     assert.equal(await page.locator('body').getAttribute('data-theme-at-swap'), 'dark');
     await page.reload();
     await openMenu.click();
-    await lightAction.waitFor();
+    await mobileTheme.waitFor();
     assert.equal(await root.getAttribute('data-theme'), 'dark');
   } finally {
     await page.close();
