@@ -165,7 +165,7 @@ test('motion follows the system until toggled, then stays off across navigation 
     await page.goto(`${origin}/`);
     const turnOn = page.getByRole('button', { name: 'Turn motion on' });
     const turnOff = page.getByRole('button', { name: 'Turn motion off' });
-    const animation = () => page.locator('.motion-toggle:visible rect').first().evaluate(el => getComputedStyle(el).animationName);
+    const animation = () => page.locator('.motion-toggle:visible .wave-track').first().evaluate(el => getComputedStyle(el).animationName);
     await turnOn.waitFor();
     assert.equal(await animation(), 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });

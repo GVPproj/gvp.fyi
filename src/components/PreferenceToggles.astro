@@ -5,20 +5,39 @@ const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5
 ---
 <div class="preference-toggles">
   <button type="button" class="motion-toggle" data-motion-toggle>
-    <svg class="waves" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
-      <g class="wave-track">
-        {[5, 11, 17].map(y => <path d={wave} transform={`translate(0 ${y})`} />)}
-      </g>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+      <g class="waves"><g class="wave-track">
+        {[5, 11, 17].map((y,i) => <g transform={`translate(0 ${y})`}><path class="water" style={`--delay:${i*55}ms;--rise:${-2+i*.5}px`} d={wave} /></g>)}
+      </g></g>
+      {[[9,-4,5,0],[10,0,7,20],[11,4,4,45]].map(([x,dx,h,ms]) => <path class="accent drop" d={`M${x} 5v-1`} style={`--dx:${dx}px;--apex-x:${dx/2}px;--apex-y:${-h}px;--delay:${ms}ms`} />)}
     </svg>
     <span class="mobile-label">Toggle motion</span>
     <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
   </button>
   <button type="button" class="theme-toggle" data-theme-toggle>
-    <span class="theme-light-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg><span class="toggle-label">Switch to light theme</span></span>
-    <span class="theme-dark-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg><span class="toggle-label">Switch to dark theme</span></span>
+    <span class="theme-light-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="4" />
+      {Array.from({length:8}, (_,i) => <g transform={`rotate(${i*45} 12 12)`}><path d="M12 2v2" /><path class="accent ray" d="M12 1v-2" style={`--delay:${i*49}ms`} /></g>)}
+    </svg><span class="toggle-label">Switch to light theme</span></span>
+    <span class="theme-dark-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /><path class="accent glint" d="M17 2.5q0 3.5 3.5 3.5Q17 6 17 9.5Q17 6 13.5 6Q17 6 17 2.5Z" /></svg><span class="toggle-label">Switch to dark theme</span></span>
     <span class="mobile-label">Toggle theme</span>
   </button>
 </div>
+
+<script>
+  // A pointer entry gives one impulse; leaving the button doesn't cut it short.
+  function stopBoop(e: Event) { (e.currentTarget as Element).removeAttribute('data-boop'); }
+  document.addEventListener('astro:page-load', () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.preference-toggles button')) {
+      button.onpointerenter = e => {
+        if (e.pointerType !== 'mouse' || document.documentElement.dataset.motion !== 'on' || button.hasAttribute('data-boop')) return;
+        button.setAttribute('data-boop', '');
+        const accents = button.getAnimations({subtree:true}).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
+        Promise.allSettled(accents.map(a => a.finished)).then(() => button.removeAttribute('data-boop'));
+      };
+      button.addEventListener('click', stopBoop);
+    }
+  });
+</script>
 
 <style>
   .preference-toggles {
@@ -71,7 +90,21 @@ const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5
   :global(:root[data-motion='off']) .motion-off-action,
   :global(:root[data-motion='on']) .motion-on-action { display: none; }
   svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .waves { clip-path: inset(0 1px round 2px); }
+  svg { overflow: visible; }
+  .waves { clip-path: inset(0 1px round 2px) view-box; }
+  .accent { opacity: 0; pointer-events: none; stroke-width: 1.4; }
+  .ray, .glint { transform-box: fill-box; transform-origin: center; }
+  .glint { fill: currentColor; stroke: none; }
+  :global(:root[data-motion='on']) button[data-boop] {
+    .water { animation: swell 640ms ease-out var(--delay); }
+    .drop { animation: spray 360ms ease-out var(--delay); }
+    .ray { animation: shine 748ms cubic-bezier(.45,0,.25,1) var(--delay); }
+    .glint { animation: twinkle 880ms cubic-bezier(.45,0,.25,1); }
+  }
+  @keyframes swell { 22% { transform: translateY(var(--rise)) scaleY(1.45); } 64% { transform: translateY(1px); } }
+  @keyframes spray { 48% { opacity: 1; transform: translate(var(--apex-x),var(--apex-y)); } to { opacity: 0; transform: translateX(var(--dx)); } }
+  @keyframes shine { from { transform: translateY(2px) scaleY(.2); } 43% { opacity: 1; transform: translateY(-1.25px) scaleY(1.25); } to { opacity: 0; transform: translateY(-2.5px) scaleY(.5); } }
+  @keyframes twinkle { from { transform: scale(.25); } 42% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(.4); } }
   :global(:root[data-motion='on']) .wave-track { animation: wave-drift 1.8s linear infinite; }
   @keyframes wave-drift { to { transform: translateX(-10px); } }
 
