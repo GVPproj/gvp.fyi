@@ -326,6 +326,8 @@ test('the three badges appear once, right-aligned in the site footer across layo
       const notice = footer.locator('small');
       assert.equal(await notice.textContent(), `© ${new Date().getFullYear()}`);
       const credit = await notice.boundingBox();
+      const leftEdge = await footer.evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+      assert.equal(credit.x, leftEdge, `copyright aligns left at ${width}px`);
       assert.ok(credit.x + credit.width < webrings.x && Math.abs(credit.y + credit.height / 2 - webrings.y - webrings.height / 2) < 1,
         `copyright sits to the left of the badges at ${width}px`);
       const gap = await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap));

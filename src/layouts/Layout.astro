@@ -116,6 +116,10 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
     padding: calc(2 * var(--grid-cell)) var(--collection-inset);
   }
 
+  .site-footer small {
+    margin-inline-end: auto;
+  }
+
   noscript, noscript audio {
     max-inline-size: 100%;
   }
