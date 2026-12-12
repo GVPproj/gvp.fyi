@@ -88,58 +88,23 @@
   z-index: 1;
 }
 
-@property --dissolve-progress {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 1;
-}
-
-@supports (mask-composite: intersect) {
+@supports (mask-image: linear-gradient(black, black)) {
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion])::view-transition-new(root) {
       animation: random-dissolve var(--navigation-timing) both;
-      mask: var(--dissolve-mask);
-      mask-composite: intersect;
+      animation-timing-function: step-end;
     }
   }
 
   :root[data-motion='on']::view-transition-new(root) {
     /* Astro's OS-level reduced-motion rule uses !important. */
     animation: random-dissolve var(--navigation-timing) both !important;
-    mask: var(--dissolve-mask);
-    mask-composite: intersect;
+    animation-timing-function: step-end !important;
   }
 
   ::view-transition-new(root) {
-    --p: var(--dissolve-progress);
-    /* Intersect two repeating grids (4×4 and 3×3) to disguise the pattern.
-       Each 4px pixel switches on at a fixed, shuffled progress threshold. */
-    --dissolve-mask:
-        conic-gradient(at 4px clamp(0px, (0.21 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 0 / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.96 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 0 / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.49 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 0 / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.01 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 12px 0 / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.12 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 4px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.05 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 4px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.74 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 4px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.29 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 12px 4px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.88 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 8px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.03 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 8px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.44 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 8px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.09 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 12px 8px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.14 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 12px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.67 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 12px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.25 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 12px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.55 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 12px 12px / 16px 16px,
-        conic-gradient(at 4px clamp(0px, (0.29 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 0 / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.02 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 0 / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.77 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 0 / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.09 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 4px / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.54 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 4px / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.01 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 4px / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.63 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 0 8px / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.16 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 4px 8px / 12px 12px,
-        conic-gradient(at 4px clamp(0px, (0.43 - var(--p)) * 99999px, 4px), #000 270deg, transparent 0) 8px 8px / 12px 12px;
+    mask-size: 48px 48px;
+    image-rendering: pixelated;
   }
 }
 
@@ -150,9 +115,33 @@
   animation: none !important;
 }
 
+/* Baked intersection of the original 4×4 and 3×3 threshold grids.
+   Each 12×12 alpha tile repeats at 48px, keeping the dissolve pixels 4px wide. */
 @keyframes random-dissolve {
-  from { --dissolve-progress: 0; }
-  to { --dissolve-progress: 1; }
+  0% { mask-image: url("/dissolve/0.png"); }
+  1% { mask-image: url("/dissolve/1.png"); }
+  2% { mask-image: url("/dissolve/2.png"); }
+  3% { mask-image: url("/dissolve/3.png"); }
+  5% { mask-image: url("/dissolve/4.png"); }
+  9% { mask-image: url("/dissolve/5.png"); }
+  12% { mask-image: url("/dissolve/6.png"); }
+  14% { mask-image: url("/dissolve/7.png"); }
+  16% { mask-image: url("/dissolve/8.png"); }
+  21% { mask-image: url("/dissolve/9.png"); }
+  25% { mask-image: url("/dissolve/10.png"); }
+  29% { mask-image: url("/dissolve/11.png"); }
+  43% { mask-image: url("/dissolve/12.png"); }
+  44% { mask-image: url("/dissolve/13.png"); }
+  49% { mask-image: url("/dissolve/14.png"); }
+  54% { mask-image: url("/dissolve/15.png"); }
+  55% { mask-image: url("/dissolve/16.png"); }
+  63% { mask-image: url("/dissolve/17.png"); }
+  67% { mask-image: url("/dissolve/18.png"); }
+  74% { mask-image: url("/dissolve/19.png"); }
+  77% { mask-image: url("/dissolve/20.png"); }
+  88% { mask-image: url("/dissolve/21.png"); }
+  96% { mask-image: url("/dissolve/22.png"); }
+  100% { mask-image: none; }
 }
 
 /* Keep desktop navigation aligned on both short and scrolling pages. */
