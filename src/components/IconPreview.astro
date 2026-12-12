@@ -12,16 +12,12 @@ interface Props { label: string }
 </style>
 
 <script>
+  import { replayIcon } from '../scripts/replay-icon';
+
   class IconPreview extends HTMLElement {
     connectedCallback() {
       const button = this.querySelector('button')!;
-      const replay = () => {
-        if (document.documentElement.dataset.motion !== 'on' || button.hasAttribute('data-boop')) return;
-        button.setAttribute('data-boop', '');
-        // The wave drift loops forever; only wait for the splash itself.
-        const accents = button.getAnimations({ subtree: true }).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
-        Promise.allSettled(accents.map(a => a.finished)).then(() => button.removeAttribute('data-boop'));
-      };
+      const replay = () => replayIcon(button);
       button.onpointerenter = event => { if (event.pointerType === 'mouse') replay(); };
       button.onclick = replay;
     }

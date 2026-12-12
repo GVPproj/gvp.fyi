@@ -5,6 +5,7 @@ id: animating-lucide-icons-for-my-settings-toggles
 date: "2026-12-12"
 ---
 
+import IconDemoRow from "@src/components/IconDemoRow.astro";
 import IconPreview from "@src/components/IconPreview.astro";
 import Waves from "@src/components/elements/WavesIcon.astro";
 import Sun from "@src/components/elements/SunIcon.astro";
@@ -20,15 +21,17 @@ import OriginalToggleIcons from "@src/components/OriginalToggleIcons.astro";
   }}
 >
   <h2 style={{ gridColumn: "1 / -1" }}>Finished Animations</h2>
-  <IconPreview label="Replay wave splash">
-    <Waves />
-  </IconPreview>
-  <IconPreview label="Replay sun rays">
-    <Sun />
-  </IconPreview>
-  <IconPreview label="Replay moon phases">
-    <Moon />
-  </IconPreview>
+  <IconDemoRow>
+    <IconPreview label="Replay wave splash">
+      <Waves />
+    </IconPreview>
+    <IconPreview label="Replay sun rays">
+      <Sun />
+    </IconPreview>
+    <IconPreview label="Replay moon phases">
+      <Moon />
+    </IconPreview>
+  </IconDemoRow>
   <h2 style={{ gridColumn: "1 / -1" }}>Original Icons</h2>
   <OriginalToggleIcons />
 </div>

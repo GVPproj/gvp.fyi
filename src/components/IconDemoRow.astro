@@ -1,0 +1,88 @@
+<icon-demo-row>
+  <slot />
+  <svg class="cursor" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+    <path d="m3 2 17 10-8 1-4 8Z" fill="white" stroke="black" stroke-width="1.6" stroke-linejoin="round" />
+  </svg>
+</icon-demo-row>
+
+<style>
+  icon-demo-row { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: inherit; }
+  .cursor { position: absolute; left: 0; top: 64%; pointer-events: none; visibility: hidden; }
+  @media (hover: none) {
+    :global(:root[data-motion='on']) icon-demo-row[data-touring] .cursor { visibility: visible; }
+  }
+</style>
+
+<script>
+  import { replayIcon } from '../scripts/replay-icon';
+
+  class IconDemoRow extends HTMLElement {
+    stop?: () => void;
+
+    connectedCallback() {
+      const touch = matchMedia('(hover: none)');
+      if (!('IntersectionObserver' in window)) return;
+      const cursor = this.querySelector('svg.cursor')!;
+      const root = document.documentElement;
+      const events = new AbortController();
+      const buttons = Array.from(this.querySelectorAll('button'));
+      if (!buttons.length) return;
+      let visible = false;
+      let run: AbortController | undefined;
+      const tour = async (signal: AbortSignal) => {
+        let from = 0;
+        let travel: Animation | undefined;
+        signal.addEventListener('abort', () => travel?.cancel(), { once: true });
+        try {
+          for (let i = 0; !signal.aborted; i = (i + 1) % buttons.length) {
+            const button = buttons[i];
+            const box = button.getBoundingClientRect();
+            const to = box.left - this.getBoundingClientRect().left + box.width * 0.6;
+            travel = cursor.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+              { duration: 420, easing: 'ease-in-out', fill: 'forwards' });
+            await travel.finished;
+            if (signal.aborted) break;
+            await replayIcon(button);
+            travel.cancel();
+            from = to;
+          }
+        } catch (error) {
+          if (!signal.aborted) throw error;
+        }
+      };
+      const pause = () => {
+        run?.abort();
+        run = undefined;
+        this.removeAttribute('data-touring');
+      };
+      const sync = () => {
+        if (events.signal.aborted || !visible || document.hidden || !touch.matches || root.dataset.motion !== 'on') return pause();
+        if (!run) {
+          run = new AbortController();
+          this.setAttribute('data-touring', '');
+          void tour(run.signal);
+        }
+      };
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.intersectionRatio >= 0.5;
+        sync();
+      }, { threshold: 0.5 });
+      const settings = new MutationObserver(sync);
+      const stop = this.stop = () => {
+        events.abort();
+        observer.disconnect();
+        settings.disconnect();
+        pause();
+      };
+      settings.observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+      observer.observe(this);
+      document.addEventListener('visibilitychange', sync, { signal: events.signal });
+      touch.addEventListener('change', sync, { signal: events.signal });
+      this.addEventListener('pointerdown', stop, { signal: events.signal });
+      this.addEventListener('focusin', stop, { signal: events.signal });
+    }
+
+    disconnectedCallback() { this.stop?.(); }
+  }
+  customElements.define('icon-demo-row', IconDemoRow);
+</script>
