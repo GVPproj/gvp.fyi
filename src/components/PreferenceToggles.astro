@@ -1,17 +1,11 @@
 ---
 import SunIcon from './elements/SunIcon.astro';
-// Lucide moon and adapted waves. License: public/licenses/lucide.txt.
-// Each successive pair of Béziers repeats the wave at a 10-unit interval.
-const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2';
+import WavesIcon from './elements/WavesIcon.astro';
+// Lucide moon. License: public/licenses/lucide.txt.
 ---
 <div class="preference-toggles">
   <button type="button" class="motion-toggle" data-motion-toggle>
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
-      <g class="waves"><g class="wave-track">
-        {[5, 11, 17].map((y,i) => <g transform={`translate(0 ${y})`}><path class="water" style={`--delay:${i*55}ms;--rise:${-2+i*.5}px`} d={wave} /></g>)}
-      </g></g>
-      {[[9,-4,5,0],[10,0,7,20],[11,4,4,45]].map(([x,dx,h,ms]) => <path class="accent drop" d={`M${x} 5v-1`} style={`--dx:${dx}px;--apex-x:${dx/2}px;--apex-y:${-h}px;--delay:${ms}ms`} />)}
-    </svg>
+    <WavesIcon />
     <span class="mobile-label">Toggle motion</span>
     <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
   </button>
@@ -90,20 +84,13 @@ const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5
   :global(:root[data-motion='on']) .motion-on-action { display: none; }
   svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   svg { overflow: visible; }
-  .waves { clip-path: inset(0 1px round 2px) view-box; }
   .accent { opacity: 0; pointer-events: none; stroke-width: 1.4; }
   .glint { transform-box: fill-box; transform-origin: center; }
   .glint { fill: currentColor; stroke: none; }
   :global(:root[data-motion='on']) button[data-boop] {
-    .water { animation: swell 640ms ease-out var(--delay); }
-    .drop { animation: spray 360ms ease-out var(--delay); }
     .glint { animation: twinkle 880ms cubic-bezier(.45,0,.25,1); }
   }
-  @keyframes swell { 22% { transform: translateY(var(--rise)) scaleY(1.45); } 64% { transform: translateY(1px); } }
-  @keyframes spray { 48% { opacity: 1; transform: translate(var(--apex-x),var(--apex-y)); } to { opacity: 0; transform: translateX(var(--dx)); } }
   @keyframes twinkle { from { transform: scale(.25); } 42% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(.4); } }
-  :global(:root[data-motion='on']) .wave-track { animation: wave-drift 1.8s linear infinite; }
-  @keyframes wave-drift { to { transform: translateX(-10px); } }
 
   button > .mobile-label { display: none; }
   @media (width < 48rem) {

@@ -1,20 +1,24 @@
 ---
 import SunIcon from '../../components/elements/SunIcon.astro';
 
+import WavesIcon from '../../components/elements/WavesIcon.astro';
+
 export function getStaticPaths() {
-  return import.meta.env.DEV ? [{ params: { icon: 'sun' } }] : [];
+  return import.meta.env.DEV ? ['sun', 'waves'].map(icon => ({ params: { icon } })) : [];
 }
+const isSun = Astro.params.icon === 'sun';
+const Icon = isSun ? SunIcon : WavesIcon;
 ---
 <!doctype html>
-<html lang="en" data-motion="on">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Sun hover preview</title>
+    <title>{isSun ? 'Sun' : 'Waves'} hover preview</title>
   </head>
   <body>
     <main>
-      <button type="button" aria-label="Replay sun rays"><SunIcon /></button>
+      <button type="button" aria-label={isSun ? 'Replay sun rays' : 'Replay wave splash'}><Icon /></button>
     </main>
   </body>
 </html>
@@ -28,10 +32,15 @@ export function getStaticPaths() {
 
 <script>
   const button = document.querySelector('button')!;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function syncMotion() { document.documentElement.dataset.motion = reducedMotion.matches ? 'off' : 'on'; }
+  syncMotion();
+  reducedMotion.addEventListener('change', syncMotion);
   function replay() {
-    if (button.hasAttribute('data-boop') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (button.hasAttribute('data-boop') || reducedMotion.matches) return;
     button.setAttribute('data-boop', '');
-    Promise.allSettled(button.getAnimations({ subtree: true }).map(a => a.finished))
+    const accents = button.getAnimations({ subtree: true }).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
+    Promise.allSettled(accents.map(a => a.finished))
       .then(() => button.removeAttribute('data-boop'));
   }
   button.onpointerenter = event => { if (event.pointerType === 'mouse') replay(); };
