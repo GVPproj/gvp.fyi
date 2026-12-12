@@ -5,12 +5,13 @@ import SunIcon from '../../components/elements/SunIcon.astro';
 import WavesIcon from '../../components/elements/WavesIcon.astro';
 
 export function getStaticPaths() {
-  if (!import.meta.env.DEV) return [];
   return [
     { icon: 'sun', title: 'Sun', label: 'Replay sun rays', Icon: SunIcon },
     { icon: 'waves', title: 'Waves', label: 'Replay wave splash', Icon: WavesIcon },
     { icon: 'moon', title: 'Moon', label: 'Replay moon phases', Icon: MoonIcon },
-  ].map(({ icon, ...props }) => ({ params: { icon }, props }));
+  ]
+    .filter(({ icon }) => import.meta.env.DEV || icon === 'sun')
+    .map(({ icon, ...props }) => ({ params: { icon }, props }));
 }
 const { title, label, Icon } = Astro.props;
 ---
