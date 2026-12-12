@@ -1,0 +1,52 @@
+---
+// Adapted Lucide moon. License: public/licenses/lucide.txt.
+// Split both edges into matching cubic segments so every phase can interpolate.
+const rim = 'M20.985 12.486 C20.72 17.32 16.68 21.09 11.84 21 C6.99 20.91 3.09 17.01 3 12.16 C2.91 7.32 6.67 3.28 11.512 3.014';
+const crescent = rim + ' C11.917 2.992 12.129 3.474 11.914 3.817 C10.95 5.36 10.74 7.26 11.34 8.98 C11.94 10.7 13.3 12.06 15.02 12.66 C16.74 13.26 18.64 13.05 20.182 12.085 C20.526 11.87 21.007 12.081 20.985 12.486 Z';
+
+// The same full circle, split at the resting crescent's tips. From here on,
+// only the inner contour changes; the outer rim keeps its size and position.
+const round = rim + ' C11.512 3.014 11.512 3.014 11.512 3.014 C13.21 2.92 14.89 3.31 16.36 4.13 C17.84 4.95 19.05 6.16 19.87 7.64 C20.69 9.11 21.08 10.79 20.985 12.486 C20.985 12.486 20.985 12.486 20.985 12.486 Z';
+// At the midpoint of the bend the arc is straight. Space its three segments
+// evenly on the chord so the whole boundary changes curvature together.
+const chord = rim + ' C11.512 3.014 11.512 3.014 11.512 3.014 C12.565 4.066 13.617 5.119 14.67 6.171 C15.722 7.224 16.775 8.276 17.827 9.329 C18.88 10.381 19.932 11.434 20.985 12.486 C20.985 12.486 20.985 12.486 20.985 12.486 Z';
+
+// A projected semicircle: width +1 bows upper right, -1 lower left, 0 is straight.
+function edge(width: number, reverse: boolean) {
+  const point = (t: number, tangent = 0) => {
+    const along = Math.cos(t) - tangent * Math.sin(t);
+    const across = width * (Math.sin(t) + tangent * Math.cos(t));
+    const r = 9 * Math.SQRT1_2;
+    return `${(12 + r * (along + across)).toFixed(3)} ${(12 + r * (along - across)).toFixed(3)}`;
+  };
+  const step = (reverse ? -1 : 1) * Math.PI / 3;
+  const handle = 4 / 3 * Math.tan(step / 4);
+  let t = reverse ? Math.PI : 0;
+  let curves = '';
+  for (let i = 0; i < 3; i++, t += step) {
+    curves += ` C${point(t, handle)} ${point(t + step, -handle)} ${point(t + step)}`;
+  }
+  // At the poles the resting crescent's rounded tip segments collapse to points.
+  return `${curves} C${point(t)} ${point(t)} ${point(t)}`;
+}
+const phase = (left: number, right: number) => `path('M18.364 18.364${edge(left, false)}${edge(right, true)} Z')`;
+---
+<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+  <path class="crescent" d={crescent} style={{ '--dark-left': phase(-1, -1), '--dark-right': phase(1, 1), '--first-quarter': phase(0, 1), '--full': phase(-1, 1), '--round': `path('${round}')`, '--chord': `path('${chord}')` }} />
+</svg>
+
+<style>
+  svg { overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :global(:root[data-motion='on'] [data-boop]) .crescent { animation: phases calc(5.4s / 1.3) ease-in-out; }
+  @keyframes phases {
+    16%, 28% { opacity: 1; }
+    21% { d: var(--dark-left); opacity: 0; }
+    /* The right limb stays circular; the moving edge crosses the diameter at
+       first quarter. Match speeds there rather than easing to a stop. */
+    23% { d: var(--dark-right); opacity: 0; animation-timing-function: cubic-bezier(.33,0,.67,.48); }
+    45% { d: var(--first-quarter); animation-timing-function: cubic-bezier(.33,.52,.67,1); }
+    67% { d: var(--full); animation-timing-function: step-end; }
+    68% { d: var(--round); animation-timing-function: ease-in; }
+    81% { d: var(--chord); animation-timing-function: ease-out; }
+  }
+</style>

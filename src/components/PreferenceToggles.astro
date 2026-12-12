@@ -1,7 +1,7 @@
 ---
 import SunIcon from './elements/SunIcon.astro';
 import WavesIcon from './elements/WavesIcon.astro';
-// Lucide moon. License: public/licenses/lucide.txt.
+import MoonIcon from './elements/MoonIcon.astro';
 ---
 <div class="preference-toggles">
   <button type="button" class="motion-toggle" data-motion-toggle>
@@ -11,7 +11,7 @@ import WavesIcon from './elements/WavesIcon.astro';
   </button>
   <button type="button" class="theme-toggle" data-theme-toggle>
     <span class="theme-light-action"><SunIcon /><span class="toggle-label">Switch to light theme</span></span>
-    <span class="theme-dark-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /><path class="accent glint" d="M17 2.5q0 3.5 3.5 3.5Q17 6 17 9.5Q17 6 13.5 6Q17 6 17 2.5Z" /></svg><span class="toggle-label">Switch to dark theme</span></span>
+    <span class="theme-dark-action"><MoonIcon /><span class="toggle-label">Switch to dark theme</span></span>
     <span class="mobile-label">Toggle theme</span>
   </button>
 </div>
@@ -82,15 +82,6 @@ import WavesIcon from './elements/WavesIcon.astro';
   :global(:root:not([data-motion])) .motion-toggle,
   :global(:root[data-motion='off']) .motion-off-action,
   :global(:root[data-motion='on']) .motion-on-action { display: none; }
-  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  svg { overflow: visible; }
-  .accent { opacity: 0; pointer-events: none; stroke-width: 1.4; }
-  .glint { transform-box: fill-box; transform-origin: center; }
-  .glint { fill: currentColor; stroke: none; }
-  :global(:root[data-motion='on']) button[data-boop] {
-    .glint { animation: twinkle 880ms cubic-bezier(.45,0,.25,1); }
-  }
-  @keyframes twinkle { from { transform: scale(.25); } 42% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(.4); } }
 
   button > .mobile-label { display: none; }
   @media (width < 48rem) {

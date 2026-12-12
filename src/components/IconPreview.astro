@@ -1,0 +1,30 @@
+---
+interface Props { label: string }
+---
+<icon-preview>
+  <button type="button" aria-label={Astro.props.label}><slot /></button>
+</icon-preview>
+
+<style>
+  icon-preview { display: grid; place-items: center; }
+  button { display: grid; width: var(--icon-preview-size, min(15rem, 55vmin)); padding: 0; border: 0; background: transparent; color: inherit; }
+  button :global(svg) { width: 100%; height: auto; }
+</style>
+
+<script>
+  class IconPreview extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button')!;
+      const replay = () => {
+        if (document.documentElement.dataset.motion !== 'on' || button.hasAttribute('data-boop')) return;
+        button.setAttribute('data-boop', '');
+        // The wave drift loops forever; only wait for the splash itself.
+        const accents = button.getAnimations({ subtree: true }).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
+        Promise.allSettled(accents.map(a => a.finished)).then(() => button.removeAttribute('data-boop'));
+      };
+      button.onpointerenter = event => { if (event.pointerType === 'mouse') replay(); };
+      button.onclick = replay;
+    }
+  }
+  customElements.define('icon-preview', IconPreview);
+</script>

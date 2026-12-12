@@ -1,0 +1,13 @@
+---
+// Original Lucide SVGs (v0.552.0); license: public/licenses/lucide.txt.
+import Waves from '../assets/lucide/waves.svg';
+import Sun from '../assets/lucide/sun.svg';
+import Moon from '../assets/lucide/moon.svg';
+---
+{[{ name: 'waves', Icon: Waves }, { name: 'sun', Icon: Sun }, { name: 'moon', Icon: Moon }].map(({ name, Icon }) => (
+  <Icon role="img" aria-label={`Original Lucide ${name}`} class="original" />
+))}
+
+<style>
+  .original { width: 100%; height: auto; color: var(--color-text-muted); }
+</style>

@@ -1,5 +1,6 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
+import BlogPostLink from './BlogPostLink.astro';
 import MusicPlayer from './MusicPlayer.astro';
 
 interface Props {
@@ -11,4 +12,4 @@ const { Content } = await render(post);
 ---
 
 {post.collection === 'musicJournal' && <MusicPlayer title={post.data.title} showHeader={false} fullWidth tracks={[post.data.track]} />}
-<Content />
+<Content components={{ a: BlogPostLink }} />

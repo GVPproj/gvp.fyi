@@ -1,48 +1,42 @@
 ---
+import IconPreview from '../../components/IconPreview.astro';
+import MoonIcon from '../../components/elements/MoonIcon.astro';
 import SunIcon from '../../components/elements/SunIcon.astro';
-
 import WavesIcon from '../../components/elements/WavesIcon.astro';
 
 export function getStaticPaths() {
-  return import.meta.env.DEV ? ['sun', 'waves'].map(icon => ({ params: { icon } })) : [];
+  if (!import.meta.env.DEV) return [];
+  return [
+    { icon: 'sun', title: 'Sun', label: 'Replay sun rays', Icon: SunIcon },
+    { icon: 'waves', title: 'Waves', label: 'Replay wave splash', Icon: WavesIcon },
+    { icon: 'moon', title: 'Moon', label: 'Replay moon phases', Icon: MoonIcon },
+  ].map(({ icon, ...props }) => ({ params: { icon }, props }));
 }
-const isSun = Astro.params.icon === 'sun';
-const Icon = isSun ? SunIcon : WavesIcon;
+const { title, label, Icon } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>{isSun ? 'Sun' : 'Waves'} hover preview</title>
+    <title>{title} hover preview</title>
   </head>
-  <body>
+  <body class:list={[{ light: Astro.params.icon === 'moon' }]}>
     <main>
-      <button type="button" aria-label={isSun ? 'Replay sun rays' : 'Replay wave splash'}><Icon /></button>
+      <IconPreview label={label}><Icon /></IconPreview>
     </main>
   </body>
 </html>
 
 <style>
   body { margin: 0; background: #171717; color: #fafafa; }
+  body.light { background: #fafafa; color: #171717; }
   main { min-height: 100svh; display: grid; place-items: center; }
-  button { display: grid; padding: 0; border: 0; background: transparent; color: inherit; }
-  button :global(svg) { width: min(15rem, 55vmin); height: auto; }
 </style>
 
 <script>
-  const button = document.querySelector('button')!;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function syncMotion() { document.documentElement.dataset.motion = reducedMotion.matches ? 'off' : 'on'; }
   syncMotion();
   reducedMotion.addEventListener('change', syncMotion);
-  function replay() {
-    if (button.hasAttribute('data-boop') || reducedMotion.matches) return;
-    button.setAttribute('data-boop', '');
-    const accents = button.getAnimations({ subtree: true }).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
-    Promise.allSettled(accents.map(a => a.finished))
-      .then(() => button.removeAttribute('data-boop'));
-  }
-  button.onpointerenter = event => { if (event.pointerType === 'mouse') replay(); };
-  button.onclick = replay;
 </script>

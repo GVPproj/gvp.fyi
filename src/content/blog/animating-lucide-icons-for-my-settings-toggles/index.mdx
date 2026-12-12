@@ -1,0 +1,27 @@
+---
+title: Animating Lucide Icons for My Settings Toggles
+summary: The waves, sun and moon from the header, big enough to see how they move.
+id: animating-lucide-icons-for-my-settings-toggles
+date: '2026-12-12'
+---
+
+import IconPreview from '@src/components/IconPreview.astro';
+import Waves from '@src/components/elements/WavesIcon.astro';
+import Sun from '@src/components/elements/SunIcon.astro';
+import Moon from '@src/components/elements/MoonIcon.astro';
+import OriginalToggleIcons from '@src/components/OriginalToggleIcons.astro';
+
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem', '--icon-preview-size': '100%' }}>
+  <h2 style={{ gridColumn: '1 / -1' }}>Finished Animations</h2>
+  <IconPreview label="Replay wave splash"><Waves /></IconPreview>
+  <IconPreview label="Replay sun rays"><Sun /></IconPreview>
+  <IconPreview label="Replay moon phases"><Moon /></IconPreview>
+  <h2 style={{ gridColumn: '1 / -1' }}>Original Icons</h2>
+  <OriginalToggleIcons />
+</div>
+
+Taking inspiration as I often do from [Josh Comeau](https://www.joshwcomeau.com/), I wanted to give my toggle icons some cute little one-cycle hover animations.  Josh dubs his hook for this technique '[`useBoop`](https://www.joshwcomeau.com/react/boop/)' (essentially: run once, don't cycle), and the effect looks great in his implementations thanks to strong animation fundamentals.
+
+First I needed some icons to use as a baseline.  For this site, I decided on [Lucide](https://lucide.dev/), then got to work customizing them for the purposes of animation.  For the `motion` control I offset the 'waves' middle wave a bit to get something a bit more interesting/natural looking, then simulated a pebble dropping in to the water and generating some ripples.  For the `light mode` toggle, the sun's rays would pop back in with a bit of squash and stretch.  Finally, for the `dark mode` moon icon, I first experimented with some lunar eclipse animation, and some twinkling stars, before settling on the phases of the moon.  Yes, this animation takes a while, but I think the effect is pretty fun and not something I've seen around as an icon animation.
+
+To work on this I generated a prototype route where I could render the icons at a large size to better debug the frames.  Much easier to catch weird glitches and odd lines this way.
