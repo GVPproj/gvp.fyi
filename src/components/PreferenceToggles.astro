@@ -1,5 +1,6 @@
 ---
-// Lucide sun, moon and adapted waves. License: public/licenses/lucide.txt.
+import SunIcon from './elements/SunIcon.astro';
+// Lucide moon and adapted waves. License: public/licenses/lucide.txt.
 // Each successive pair of Béziers repeats the wave at a 10-unit interval.
 const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2';
 ---
@@ -15,9 +16,7 @@ const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5
     <span class="toggle-label"><span class="motion-on-action">Turn motion on</span><span class="motion-off-action">Turn motion off</span></span>
   </button>
   <button type="button" class="theme-toggle" data-theme-toggle>
-    <span class="theme-light-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="4" />
-      {Array.from({length:8}, (_,i) => <g transform={`rotate(${i*45} 12 12)`}><path d="M12 2v2" /><path class="accent ray" d="M12 1v-2" style={`--delay:${i*49}ms`} /></g>)}
-    </svg><span class="toggle-label">Switch to light theme</span></span>
+    <span class="theme-light-action"><SunIcon /><span class="toggle-label">Switch to light theme</span></span>
     <span class="theme-dark-action"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /><path class="accent glint" d="M17 2.5q0 3.5 3.5 3.5Q17 6 17 9.5Q17 6 13.5 6Q17 6 17 2.5Z" /></svg><span class="toggle-label">Switch to dark theme</span></span>
     <span class="mobile-label">Toggle theme</span>
   </button>
@@ -93,17 +92,15 @@ const wave = 'M-0.5 0 c2.5 0 2.5 2 5 2 s2.5-2 5-2 s2.5 2 5 2 s2.5-2 5-2 s2.5 2 5
   svg { overflow: visible; }
   .waves { clip-path: inset(0 1px round 2px) view-box; }
   .accent { opacity: 0; pointer-events: none; stroke-width: 1.4; }
-  .ray, .glint { transform-box: fill-box; transform-origin: center; }
+  .glint { transform-box: fill-box; transform-origin: center; }
   .glint { fill: currentColor; stroke: none; }
   :global(:root[data-motion='on']) button[data-boop] {
     .water { animation: swell 640ms ease-out var(--delay); }
     .drop { animation: spray 360ms ease-out var(--delay); }
-    .ray { animation: shine 748ms cubic-bezier(.45,0,.25,1) var(--delay); }
     .glint { animation: twinkle 880ms cubic-bezier(.45,0,.25,1); }
   }
   @keyframes swell { 22% { transform: translateY(var(--rise)) scaleY(1.45); } 64% { transform: translateY(1px); } }
   @keyframes spray { 48% { opacity: 1; transform: translate(var(--apex-x),var(--apex-y)); } to { opacity: 0; transform: translateX(var(--dx)); } }
-  @keyframes shine { from { transform: translateY(2px) scaleY(.2); } 43% { opacity: 1; transform: translateY(-1.25px) scaleY(1.25); } to { opacity: 0; transform: translateY(-2.5px) scaleY(.5); } }
   @keyframes twinkle { from { transform: scale(.25); } 42% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(.4); } }
   :global(:root[data-motion='on']) .wave-track { animation: wave-drift 1.8s linear infinite; }
   @keyframes wave-drift { to { transform: translateX(-10px); } }

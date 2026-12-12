@@ -1,0 +1,25 @@
+<!-- Lucide sun. License: public/licenses/lucide.txt. -->
+<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+  <circle cx="12" cy="12" r="4" />
+  {Array.from({ length: 8 }, (_, i) => (
+    <g transform={`rotate(${i * 45} 12 12)`}>
+      <path class="ray" d="M12 2v2" style={`--delay:${80 + i * 110}ms`} />
+    </g>
+  ))}
+</svg>
+
+<style>
+  svg { overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ray { transform-box: view-box; transform-origin: 12px 4px; }
+  :global(:root[data-motion='on'] [data-boop]) .ray {
+    /* Backwards fill hides every ray while it waits for its turn. */
+    animation: ray-return 400ms ease-out var(--delay) backwards;
+  }
+  @keyframes ray-return {
+    from { opacity: 0; transform: scale(1.12, .55); }
+    18% { opacity: 1; }
+    48% { transform: scale(.93, 1.15); }
+    76% { transform: scale(1.03, .96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>

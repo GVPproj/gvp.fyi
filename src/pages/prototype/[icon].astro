@@ -1,0 +1,39 @@
+---
+import SunIcon from '../../components/elements/SunIcon.astro';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { icon: 'sun' } }] : [];
+}
+---
+<!doctype html>
+<html lang="en" data-motion="on">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Sun hover preview</title>
+  </head>
+  <body>
+    <main>
+      <button type="button" aria-label="Replay sun rays"><SunIcon /></button>
+    </main>
+  </body>
+</html>
+
+<style>
+  body { margin: 0; background: #171717; color: #fafafa; }
+  main { min-height: 100svh; display: grid; place-items: center; }
+  button { display: grid; padding: 0; border: 0; background: transparent; color: inherit; }
+  button :global(svg) { width: min(15rem, 55vmin); height: auto; }
+</style>
+
+<script>
+  const button = document.querySelector('button')!;
+  function replay() {
+    if (button.hasAttribute('data-boop') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    button.setAttribute('data-boop', '');
+    Promise.allSettled(button.getAnimations({ subtree: true }).map(a => a.finished))
+      .then(() => button.removeAttribute('data-boop'));
+  }
+  button.onpointerenter = event => { if (event.pointerType === 'mouse') replay(); };
+  button.onclick = replay;
+</script>
