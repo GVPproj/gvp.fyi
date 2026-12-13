@@ -113,7 +113,16 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
     justify-content: flex-end;
     gap: var(--grid-cell);
     margin-block-start: calc(6 * var(--grid-cell) + 10rem);
-    padding: calc(2 * var(--grid-cell)) var(--collection-inset);
+    border-block-start: 1px solid var(--color-divider);
+    min-block-size: calc(var(--nav-target-height) + 1px);
+    padding-inline: var(--collection-inset);
+  }
+
+  /* The inline player's transport buttons are at least 2.75rem without a fine pointer. */
+  @media (width >= 62rem) and (not (pointer: fine)) {
+    .site-footer {
+      min-block-size: calc(max(2.75rem, var(--nav-target-height)) + 1px);
+    }
   }
 
   .site-footer small {
@@ -140,6 +149,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   @media (width < 48rem) {
     .site-footer {
       flex-direction: column-reverse;
+      padding-block: calc(2 * var(--grid-cell));
       align-items: stretch;
       row-gap: calc(2 * var(--grid-cell));
     }

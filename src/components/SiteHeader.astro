@@ -110,6 +110,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
 <script>
   import '../scripts/nav-highlight'
+  import { replayIcon } from '../scripts/replay-icon'
 
   // View transitions snapshot the top layer separately from the page root, so
   // a menu left open during navigation would hang over the outgoing frame and
@@ -138,9 +139,16 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     if (!drawer || !headerPreferences || !drawerPreferences) return
 
     const options = { signal: controller.signal }
+    const menuClose = drawer.querySelector<HTMLButtonElement>('.menu-close')
+    // Touch :active can arrive after the drawer has covered the opener.
+    for (const button of [mobileToggle, menuClose]) {
+      button?.addEventListener('pointerdown', event => {
+        if (event.isPrimary && event.button === 0) replayIcon(button)
+      }, options)
+    }
     if (!('commandForElement' in HTMLButtonElement.prototype)) {
       mobileToggle?.addEventListener('click', () => drawer.showModal(), options)
-      drawer.querySelector('.menu-close')?.addEventListener('click', () => drawer.close(), options)
+      menuClose?.addEventListener('click', () => drawer.close(), options)
     }
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       const onBackdrop = (event: MouseEvent) => {
@@ -472,6 +480,27 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     /* Align the visible strokes (18px menu, 14px X) without shrinking the tap targets. */
     .mobile-toggle { margin-inline-end: calc(9px - 1.375rem); }
     .menu-close { margin-inline-end: calc(7px - 1.375rem); }
+
+    :global(:root[data-motion='on']) {
+      :is(.mobile-toggle, .menu-close) :global(path) {
+        transform-origin: center;
+        transition: transform 160ms cubic-bezier(.23, 1, .32, 1);
+      }
+
+      :is(.mobile-toggle, .menu-close)[data-boop] :global(path) { transition-duration: 100ms; }
+      .mobile-toggle[data-boop] :global(path:first-child) { transform: translateY(2px); }
+      .mobile-toggle[data-boop] :global(path:nth-child(2)) { transform: scaleX(1.1); }
+      .mobile-toggle[data-boop] :global(path:last-child) { transform: translateY(-2px); }
+      .menu-close[data-boop] :global(path:first-child) { transform: rotate(14deg); }
+      .menu-close[data-boop] :global(path:last-child) { transform: rotate(-14deg); }
+
+      /* Let the incoming icon finish the press even if the tap swaps them in one frame. */
+      header:has(.mobile-toggle[data-boop]) .menu-close:not([data-boop]) :global(path),
+      header:has(.menu-close[data-boop]) .mobile-toggle:not([data-boop]) :global(path) {
+        transform: scaleY(.67);
+        transition: none;
+      }
+    }
 
     :global(:root:has(#site-nav:modal)) { overflow: hidden; }
     #site-nav {
