@@ -250,7 +250,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     assert.equal(await desktopRadio.getAttribute('aria-current'), 'page');
 
     const items = desktop.getByRole('link');
-    for (const width of [1440, 1332]) {
+    for (const width of [1440, 912]) {
       await tab.setViewportSize({ width, height: 1000 });
       await tab.evaluate(() => document.fonts.ready);
       const boxes = await items.evaluateAll(elements => elements.map(element => {
@@ -313,7 +313,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     const isDrawerOpen = () => drawer.evaluate(element => element.matches(':popover-open'));
     const isModal = () => drawer.evaluate(element => element.matches('dialog[popover]:modal'));
     const scrollLocked = () => tab.evaluate(() => getComputedStyle(document.documentElement).overflowY === 'hidden');
-    for (const width of [1331, 768]) {
+    for (const width of [911, 768]) {
       await tab.setViewportSize({ width, height: 844 });
       await home.focus();
       for (const [name] of desktopLinks) await tabTo(namedLink(desktop, name));

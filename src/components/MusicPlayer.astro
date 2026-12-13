@@ -1,22 +1,20 @@
 ---
 import { stat } from 'node:fs/promises';
 import { publicDir } from 'astro:config/server';
-import CassetteRecorder from './CassetteRecorder.astro';
-import PrototypeSwitcher from './cassette-prototype/PrototypeSwitcher.astro';
-import PixelBox from './elements/PixelBox.astro';
-import playerStyles from '../styles/music-player.css?url&no-inline';
+import Play from '../assets/lucide/play.svg';
+import StereoMeter from './cd-player/StereoMeter.astro';
+import Transport from './cd-player/Transport.astro';
 
 interface Props {
   id?: string;
   title: string;
   artist?: string;
   showHeader?: boolean;
-  fullWidth?: boolean;
+  journal?: boolean;
   tracks: { title: string; src: string }[];
 }
 
-const { id, title, artist, tracks, showHeader = true, fullWidth = false } = Astro.props;
-const [first] = tracks;
+const { id, title, artist, tracks, showHeader = true, journal = false } = Astro.props;
 for (const track of tracks) {
   if (!track.src.startsWith('/audio/')) continue;
   const file = await stat(new URL(`.${track.src}`, publicDir)).catch(() => undefined);
@@ -24,181 +22,70 @@ for (const track of tracks) {
 }
 ---
 
-{first && <section {id} class:list={['music-player', { 'full-width': fullWidth }]} aria-label={`Listen to ${title}`}>
-  <!-- Link the asset only when a deck renders, not on every page that imports it. -->
-  <link rel="stylesheet" href={playerStyles} />
+{tracks.length > 0 && <section {id} class="music-player" aria-label={`Listen to ${title}`} data-playlist={journal ? undefined : title}>
   {showHeader && <header><h2>{title}</h2>{artist && <p>{artist}</p>}</header>}
-  <music-deck data-state="stopped">
-    <audio controls preload="none" src={first.src} aria-label={first.title}></audio>
-    <div data-fallback>
-      {tracks.map(track => <a href={track.src} download>Download {track.title}</a>)}
-    </div>
-    <div data-recorder hidden>
-      <div data-deck-scale><CassetteRecorder {...first} /></div>
-      <p class="error" role="status" hidden>Unable to play this track. Try downloading the MP3.</p>
-      {tracks.length > 1 && <PixelBox class="track-index">
-        <div class="legend"><span>Track index</span><span>{String(tracks.length).padStart(2, '0')} tracks</span></div>
-        <ol aria-label="Load a track">
-          {tracks.map((track, i) => <li><button type="button" data-src={track.src} data-label={track.title} aria-label={`Load ${track.title}`} aria-current={i === 0 ? 'true' : undefined}>
-            <span class="number">{String(i + 1).padStart(2, '0')}</span><span>{track.title}</span><span class="loaded" aria-hidden="true">Loaded</span>
-          </button></li>)}
-        </ol>
-      </PixelBox>}
-    </div>
-  </music-deck>
-  {import.meta.env.DEV && <PrototypeSwitcher />}
+  <ol role="list">
+    {tracks.map((track, i) => <li data-src={track.src} data-title={track.title}>
+      {!journal && (tracks.length > 1 || track.title !== title) && <span class="title">
+        {tracks.length > 1 && <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>}
+        {track.title}
+      </span>}
+      <audio controls preload="none" src={track.src} aria-label={track.title}></audio>
+      <div class="controls" hidden>
+        <Transport singleTrack />
+        <StereoMeter />
+        <span data-time>0:00</span>
+        <Play class="handoff" aria-hidden="true" />
+      </div>
+      <a href={track.src} download aria-label={`Download MP3: ${track.title}`}>Download MP3</a>
+      <p role="status" hidden>Unable to play this track. Try downloading the MP3.</p>
+    </li>)}
+  </ol>
 </section>}
 
-<script>
-  import { addTransportSounds } from '../scripts/cassette-transport-sounds';
-
-  class MusicDeck extends HTMLElement {
-    private readonly systemMotion = matchMedia('(prefers-reduced-motion: no-preference)');
-    private syncCounterMotion?: () => void;
-    private removeTransportSounds?: () => void;
-    private deckScaleObserver?: ResizeObserver;
-
-    private observeDeckScale() {
-      if (!this.parentElement?.classList.contains('full-width')) return;
-      const frame = this.querySelector<HTMLElement>('[data-deck-scale]')!;
-      const deck = frame.querySelector<HTMLElement>('.deck')!;
-      const baseWidth = deck.offsetWidth;
-      const scale = () => {
-        const ratio = frame.clientWidth / baseWidth;
-        deck.style.setProperty('--deck-scale', String(ratio));
-        frame.style.height = `${deck.offsetHeight * ratio}px`;
-      };
-      this.deckScaleObserver?.disconnect();
-      this.deckScaleObserver = new ResizeObserver(scale);
-      this.deckScaleObserver.observe(frame);
-      this.deckScaleObserver.observe(deck);
-      scale();
-    }
-
-    connectedCallback() {
-      const audio = this.querySelector('audio')!;
-      this.removeTransportSounds ??= addTransportSounds(this, audio);
-      if (this.dataset.ready) {
-        this.watchMotion();
-        this.observeDeckScale();
-        return;
-      }
-      const play = this.querySelector<HTMLButtonElement>('[data-play]')!;
-      const pause = this.querySelector<HTMLButtonElement>('[data-pause]')!;
-      const mute = this.querySelector<HTMLButtonElement>('[data-mute]')!;
-      const download = this.querySelector<HTMLAnchorElement>('[data-download]')!;
-      const error = this.querySelector<HTMLElement>('.error')!;
-      const time = this.querySelector<HTMLElement>('[data-time]')!;
-      const choices = this.querySelectorAll<HTMLButtonElement>('button[data-src]');
-
-      const wheels = this.querySelectorAll<HTMLElement>('[data-wheel]');
-      let motionEnabled = false;
-      let lastSecond = 0;
-      let frame = 0;
-      const updateCounter = () => {
-        const position = audio.currentTime;
-        const seconds = Math.floor(position);
-        wheels.forEach((strip, i) => {
-          const place = 10 ** (wheels.length - 1 - i);
-          if (seconds !== lastSecond) {
-            const digit = Math.floor(seconds / place) % 10;
-            strip.children[0].textContent = String(digit);
-            strip.children[1].textContent = String((digit + 1) % 10);
-          }
-          // The units drum turns continuously; higher drums engage during the last unit of a carry.
-          const engaged = seconds % place === place - 1;
-          if (motionEnabled && (engaged || seconds !== lastSecond)) {
-            strip.style.setProperty('--roll', `${engaged ? -50 * (position - seconds) : 0}%`);
-          }
-        });
-        if (seconds !== lastSecond) {
-          time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-          lastSecond = seconds;
-        }
-        if (!frame && !audio.paused && this.isConnected && motionEnabled) {
-          frame = requestAnimationFrame(() => { frame = 0; updateCounter(); });
-        }
-      };
-
-      this.syncCounterMotion = () => {
-        const motion = document.documentElement.dataset.motion;
-        motionEnabled = motion === undefined ? this.systemMotion.matches : motion === 'on';
-        cancelAnimationFrame(frame);
-        frame = 0;
-        lastSecond = -1; // Re-align all drums, even if playback is paused.
-        updateCounter();
-      };
-      this.watchMotion();
-
-      const stop = () => {
-        this.dataset.state = 'stopped';
-        audio.pause();
-        audio.currentTime = 0;
-        updateCounter();
-      };
-      play.addEventListener('click', async () => {
-        error.hidden = true;
-        try { await audio.play(); }
-        catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) error.hidden = false; }
-      });
-      pause.addEventListener('click', () => audio.pause());
-      this.querySelector('[data-stop]')!.addEventListener('click', stop);
-      mute.addEventListener('click', () => { audio.muted = !audio.muted; });
-      audio.addEventListener('volumechange', () => mute.setAttribute('aria-pressed', String(audio.muted)));
-      audio.addEventListener('play', () => {
-        if (audio.paused) return;
-        this.dataset.state = 'playing';
-        for (const other of document.querySelectorAll<HTMLAudioElement>('music-deck audio')) {
-          if (other !== audio) other.pause();
-        }
-      });
-      audio.addEventListener('pause', () => {
-        // Stop and track changes also emit pause; neither should latch the Pause key.
-        if (audio.paused && this.dataset.state === 'playing') this.dataset.state = 'paused';
-      });
-      audio.addEventListener('ended', stop);
-      audio.addEventListener('error', () => { this.dataset.state = 'stopped'; error.hidden = false; });
-      audio.addEventListener('playing', updateCounter);
-      audio.addEventListener('timeupdate', updateCounter);
-      choices.forEach((choice, index) => choice.addEventListener('click', () => {
-        stop();
-        error.hidden = true;
-        const title = choice.dataset.label!;
-        audio.src = choice.dataset.src!;
-        audio.setAttribute('aria-label', title);
-        audio.load();
-        this.querySelectorAll('[data-title]').forEach(label => { label.textContent = title; });
-        this.querySelectorAll('[data-number]').forEach(number => { number.textContent = String(index + 1).padStart(2, '0'); });
-        download.href = audio.src;
-        download.setAttribute('aria-label', `Download ${title} (MP3)`);
-        for (const other of choices) other.removeAttribute('aria-current');
-        choice.setAttribute('aria-current', 'true');
-      }));
-
-      audio.controls = false;
-      audio.hidden = true;
-      this.querySelector<HTMLElement>('[data-fallback]')!.hidden = true;
-      this.querySelector<HTMLElement>('[data-recorder]')!.hidden = false;
-      this.dataset.ready = 'true';
-      this.observeDeckScale();
-    }
-    private watchMotion() {
-      const sync = this.syncCounterMotion!;
-      document.addEventListener('site-motion-change', sync);
-      this.systemMotion.addEventListener('change', sync);
-      sync();
-    }
-    disconnectedCallback() {
-      if (this.syncCounterMotion) {
-        document.removeEventListener('site-motion-change', this.syncCounterMotion);
-        this.systemMotion.removeEventListener('change', this.syncCounterMotion);
-      }
-      this.removeTransportSounds?.();
-      this.removeTransportSounds = undefined;
-      this.deckScaleObserver?.disconnect();
-      this.deckScaleObserver = undefined;
-      this.querySelector('audio')?.pause();
-    }
+<style>
+  section { container-type: inline-size; scroll-margin-block-start: 4rem; }
+  h2 { margin: 0; }
+  header { margin-block-end: .75rem; }
+  ol { list-style: none; padding: 0; margin: 0; border-block-start: 1px solid var(--color-divider); }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--grid-cell) 1rem;
+    padding-block: var(--grid-cell);
+    border-block-end: 1px solid var(--color-divider);
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
   }
-  if (!customElements.get('music-deck')) customElements.define('music-deck', MusicDeck);
-</script>
+  .title { flex: 1; font-size: 1rem; }
+  .title span { margin-inline-end: .75rem; font-size: .875rem; color: var(--color-text-muted); }
+  audio, p { width: 100%; }
+  a { margin-inline-start: auto; }
+  .controls:not([hidden]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 7.5rem) 5ch;
+    align-items: center;
+    gap: var(--grid-cell);
+    min-width: 9rem;
+    color: var(--color-text-muted);
+  }
+  [data-time] { text-align: end; }
+  li:not(:has(.title)) .controls { flex: 1; }
+  @container (width < 36rem) {
+    .title { flex-basis: 100%; }
+    .controls { flex: 1; }
+  }
+  .handoff {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    width: 2rem;
+    height: 2rem;
+    padding: .25rem;
+    color: var(--color-background);
+    background: var(--color-highlight);
+  }
+</style>

@@ -270,7 +270,7 @@ test('the pinned header spans the viewport while detail articles stay centered',
 
 test('music rows stay aligned with the signature and header controls fit the viewport', async t => {
   const page = await newPage(t);
-  for (const width of [1921, 1456, 1332, 1331, 1023, 768, 767, 390]) {
+  for (const width of [1921, 1456, 1023, 912, 911, 768, 767, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/music/`);
     await page.evaluate(() => document.fonts.ready);
@@ -286,7 +286,7 @@ test('music rows stay aligned with the signature and header controls fit the vie
     assert.equal(lastBadge.x + lastBadge.width, row.right, `footer inset at ${width}px`);
     const signature = await page.locator('.site-header .home .sig').boundingBox();
     assert.equal(signature.x, row.left, `signature inset at ${width}px`);
-    const desktop = width >= 1332;
+    const desktop = width >= 912;
     const preferences = page.locator('.header-preferences');
     const menu = page.getByRole('button', { name: 'Open menu' });
     if (desktop) {
@@ -294,7 +294,7 @@ test('music rows stay aligned with the signature and header controls fit the vie
       const player = await page.locator('.header-actions [data-mini-player]').boundingBox();
       const nav = await page.locator('nav.desktop').boundingBox();
       assert.ok(signature.x + signature.width <= nav.x);
-      assert.ok(nav.x + nav.width <= player.x, `player fits to the right of navigation at ${width}px`);
+      assert.ok(nav.x + nav.width + 16 <= player.x, `player clears navigation at ${width}px`);
       const middle = signature.y + signature.height / 2;
       for (const box of [nav, player]) assert.ok(box.y <= middle && middle <= box.y + box.height, `single header row at ${width}px`);
       let right = player.x + player.width;
@@ -315,7 +315,17 @@ test('music rows stay aligned with the signature and header controls fit the vie
         assert.deepEqual(await page.locator('.site-header :is(a,button):visible').evaluateAll(nodes => nodes.map(el => el.tagName)), ['A', 'BUTTON']);
       }
       assert.ok(signature.x + signature.width <= box.x);
-      assert.equal(box.x + box.width, row.right, `menu inset at ${width}px`);
+      if (width >= 768) {
+        assert.equal(box.x + box.width, row.right, `menu inset at ${width}px`);
+      } else {
+        const strokeRight = button => button.locator('svg path').first().evaluate(path =>
+          path.getBoundingClientRect().right + parseFloat(getComputedStyle(path).strokeWidth) / 2);
+        assert.equal(await strokeRight(menu), row.right, `hamburger at ${width}px`);
+        await menu.click();
+        const close = page.getByRole('button', { name: 'Close menu' });
+        assert.equal(await strokeRight(close), row.right, `close icon at ${width}px`);
+        await close.click();
+      }
       assert.ok(box.y <= signature.y + signature.height / 2 && signature.y + signature.height / 2 <= box.y + box.height);
     }
     for (const box of edges) {
@@ -326,9 +336,47 @@ test('music rows stay aligned with the signature and header controls fit the vie
   }
 });
 
-test('the three footer badges stay right-aligned across layouts', async t => {
+test('the header leaves room for larger touch targets before switching to the menu', async t => {
+  const page = await newPage(t, { hasTouch: true, viewport: { width: 992, height: 800 } });
+  await page.goto(`${origin}/`);
+  const header = page.locator('.site-header');
+  const nav = await header.locator('nav.desktop').boundingBox();
+  const player = await header.locator('.header-actions [data-mini-player]').boundingBox();
+  const theme = await header.locator('.header-preferences .theme-toggle').boundingBox();
+  assert.ok(nav.x + nav.width + 16 <= player.x);
+  const home = await header.locator('.home').boundingBox();
+  assert.ok(theme.width >= 44);
+  assert.equal(theme.x + theme.width, (await header.boundingBox()).width - home.x);
+  await page.setViewportSize({ width: 991, height: 800 });
+  await header.getByRole('button', { name: 'Open menu' }).click();
+  assert.ok(await header.locator('#site-nav [data-mini-player]').isVisible());
+  assert.ok(await header.locator('#site-nav .theme-toggle').isVisible());
+});
+
+test('the mobile drawer uses tall rows in portrait and fits the player on short screens', async t => {
+  const page = await newPage(t, { hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  await page.goto(`${origin}/`);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const panel = page.locator('.drawer-panel');
+  await panel.locator('[data-mini-player]:not([inert])').waitFor();
+
+  for (const [width, height, columns] of [[390, 844, 1], [667, 375, 2], [320, 568, 1]]) {
+    await page.setViewportSize({ width, height });
+    const links = await panel.getByRole('link').evaluateAll(links => links.map(link => link.getBoundingClientRect().toJSON()));
+    assert.ok(links.every(link => link.height >= 44), `tap targets at ${width}px`);
+    const rows = new Set(links.slice(1).map(link => link.top)); // Home spans the full row.
+    assert.equal(rows.size, Math.ceil((links.length - 1) / columns), `navigation rows at ${width}×${height}`);
+    assert.ok(await panel.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth),
+      `the whole drawer fits at ${width}×${height}`);
+  }
+
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth), 'larger text only requires vertical scrolling');
+});
+
+test('footer badges align right on desktop and span the row above copyright on mobile', async t => {
   const page = await newPage(t, { reducedMotion: 'reduce' });
-  for (const width of [1332, 1331, 390]) {
+  for (const width of [1332, 1331, 768, 390, 375, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${origin}/`);
     const footer = page.getByRole('contentinfo');
@@ -343,52 +391,70 @@ test('the three footer badges stay right-aligned across layouts', async t => {
     const credit = await notice.boundingBox();
     const leftEdge = await footer.evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
     assert.equal(credit.x, leftEdge, `copyright aligns left at ${width}px`);
-    assert.ok(credit.x + credit.width < webrings.x && Math.abs(credit.y + credit.height / 2 - webrings.y - webrings.height / 2) < 1,
-      `copyright sits to the left of the badges at ${width}px`);
-    const gap = await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap));
-    assert.equal(rss.x, webrings.x + webrings.width + gap);
+    const gap = rss.x - webrings.x - webrings.width;
+    assert.equal(accessibility.x - rss.x - rss.width, gap);
+    if (width < 768) {
+      assert.equal(webrings.x, leftEdge);
+      assert.ok(credit.y >= webrings.y + webrings.height, `copyright below badges at ${width}px`);
+    } else {
+      assert.ok(credit.x + credit.width < webrings.x && Math.abs(credit.y + credit.height / 2 - webrings.y - webrings.height / 2) < 1,
+        `copyright sits to the left of the badges at ${width}px`);
+      assert.equal(gap, await links.evaluate(el => parseFloat(getComputedStyle(el).columnGap)));
+    }
     assert.equal(rss.y, webrings.y);
-    assert.equal(accessibility.x, rss.x + rss.width + gap);
     assert.equal(accessibility.y, rss.y);
     const rightEdge = await footer.evaluate(el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight));
     assert.equal(accessibility.x + accessibility.width, rightEdge, `badge row aligns right at ${width}px`);
   }
 });
 
-test('music journal cassette players fill the blog post width', async t => {
-  const page = await newPage(t);
-  for (const width of [1564, 768, 390]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto(`${origin}/blog/music-journal-nov-26-2026/`);
-    const { bodyWidth, playerWidth, deckWidth, renderedRatio, originalRatio, frameHeight, deckHeight } = await page.locator('.post-body').evaluate(body => {
-      const player = body.querySelector('.music-player');
-      const frame = body.querySelector('[data-deck-scale]');
-      const deck = body.querySelector('.deck');
-      const deckBox = deck.getBoundingClientRect();
-      return {
-        bodyWidth: body.getBoundingClientRect().width,
-        playerWidth: player.getBoundingClientRect().width,
-        deckWidth: deckBox.width,
-        deckHeight: deckBox.height,
-        frameHeight: frame.getBoundingClientRect().height,
-        renderedRatio: deckBox.width / deckBox.height,
-        originalRatio: deck.offsetWidth / deck.offsetHeight,
-      };
-    });
-    assert.ok(Math.abs(playerWidth - bodyWidth) < 1, `at ${width}px: player is ${playerWidth}px wide in a ${bodyWidth}px post`);
-    assert.ok(Math.abs(deckWidth - bodyWidth) < 1, `at ${width}px: deck is ${deckWidth}px wide in a ${bodyWidth}px post`);
-    assert.ok(Math.abs(renderedRatio - originalRatio) < 0.001, `at ${width}px: recorder should retain its aspect ratio`);
-    assert.ok(Math.abs(frameHeight - deckHeight) < 1, `at ${width}px: frame should match the scaled recorder height`);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  }
+test('a journal entry controls its own track in the persistent header player', async t => {
+  const page = await newPage(t, { viewport: desktopViewport });
+  await page.goto(`${origin}/blog/music-journal-nov-25-2026/`);
+  const entry = page.locator('.post-body');
+  const mini = page.locator('[data-mini-player]');
+  const audio = page.locator('#cd-playback audio');
+  const play = entry.getByRole('button', { name: 'Play' });
+  await play.waitFor();
+  assert.equal(await entry.locator('music-deck, audio').count(), 0);
+  assert.equal(await audio.getAttribute('src'), null, 'visiting does not load a track');
+  await play.click();
+  await page.waitForFunction(() => document.querySelector('#cd-playback audio').currentTime > 0);
+  assert.equal(await audio.getAttribute('src'), '/audio/audio-journal/Nov-25-2026.mp3');
+  assert.equal(await mini.getByRole('status').textContent(), 'Nov 25 2026');
+  assert.ok(await entry.getByRole('button', { name: 'Pause' }).isVisible());
+  await mini.getByRole('button', { name: 'Pause' }).click();
+  await play.waitFor();
+  const position = await audio.evaluate(el => el.currentTime);
+  await play.press('Space');
+  assert.ok(await audio.evaluate((el, position) => !el.paused && el.currentTime >= position, position));
+  await mini.getByRole('button', { name: 'Next track' }).click();
+  assert.ok(await play.isVisible());
+  assert.equal(await entry.locator('[data-time]').textContent(), '0:00');
+  assert.equal(await audio.getAttribute('src'), '/audio/audio-journal/Nov-20-2026.mp3');
+  await play.click();
+  await entry.getByRole('button', { name: 'Pause' }).click();
+  await mini.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  assert.equal(await audio.getAttribute('src'), '/audio/audio-journal/Nov-25-2026.mp3');
 });
 
-test('plain blog posts do not load cassette player styles', async t => {
+test('journal selection animates only with motion enabled, including on narrow screens', async t => {
   const page = await newPage(t);
-  await page.goto(`${origin}/blog/the-agent-shepherd/`);
-  assert.equal(await page.locator('music-deck').count(), 0);
-  const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => link.href));
-  assert.equal(stylesheets.some(url => /music-?player/i.test(url)), false);
+  for (const [width, reducedMotion] of [[1440, 'no-preference'], [390, 'no-preference'], [320, 'reduce']]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(`${origin}/blog/music-journal-nov-26-2026/`);
+    const play = page.locator('.post-body').getByRole('button', { name: 'Play' });
+    await play.evaluate(button => {
+      button.addEventListener('click', () => {
+        window.handoff = document.querySelector('.handoff').getAnimations().length;
+      }, { once: true });
+    });
+    await play.click();
+    assert.equal(await page.evaluate(() => window.handoff), reducedMotion === 'reduce' ? 0 : 1);
+    assert.equal(await page.locator('#cd-playback audio').getAttribute('src'), '/audio/audio-journal/Nov-26-2026.mp3');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  }
 });
 
 test('the homepage portrait tracks from a stationary frame and releases outside its range', async t => {
@@ -411,7 +477,7 @@ test('the homepage portrait tracks from a stationary frame and releases outside 
 });
 
 test('the homepage holds its first-paint layout while the font and player scripts load', async () => {
-  for (const width of [390, 768, 1440]) {
+  for (const width of [390, 768, 912, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     let releaseFonts, releaseScripts;
     const fonts = new Promise(resolve => { releaseFonts = resolve; });
@@ -438,7 +504,7 @@ test('the homepage holds its first-paint layout while the font and player script
       const geometry = () => Promise.all([
         page.locator('.site-header, .home-intro, main .face').evaluateAll(nodes =>
           nodes.map(node => node.getBoundingClientRect().toJSON())),
-        page.locator(width < 1332 ? '.menu-toggle:visible' : '.header-preferences .theme-toggle').boundingBox(),
+        page.locator(width < 912 ? '.menu-toggle:visible' : '.header-preferences .theme-toggle').boundingBox(),
       ]);
       const before = await geometry();
       assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily), /General Sans/);
@@ -570,7 +636,7 @@ test('desktop track info opens on hover or keyboard focus and hides on mouseout 
 });
 
 test('the nav player keeps keyboard focus reachable across the responsive breakpoint', async t => {
-  const page = await newPage(t, { viewport: { width: 1331, height: 740 } });
+  const page = await newPage(t, { viewport: { width: 911, height: 740 } });
   await page.goto(`${origin}/`);
   const menu = page.getByRole('button', { name: 'Open menu', exact: true });
   const play = page.locator('[data-mini-player]').getByRole('button', { name: 'Play', exact: true });
@@ -578,15 +644,17 @@ test('the nav player keeps keyboard focus reachable across the responsive breakp
 
   await menu.click();
   await play.waitFor({ state: 'visible' });
+  // Let the popover's opening toggle event return focus before moving it to Play.
+  await page.locator('.utilities-toggle:focus').waitFor();
   await play.focus();
   const mini = page.locator('[data-mini-player]');
   const original = await mini.elementHandle();
-  await page.setViewportSize({ width: 1332, height: 740 });
+  await page.setViewportSize({ width: 912, height: 740 });
   await page.locator('.header-actions [data-mini-player]:has(+ .header-preferences)').waitFor({ state: 'visible' });
   assert.ok(await hasFocus(play), 'the same transport control keeps focus on desktop');
 
   assert.ok(await mini.evaluate((el, original) => el === original, original));
-  await page.setViewportSize({ width: 1331, height: 740 });
+  await page.setViewportSize({ width: 911, height: 740 });
   await page.locator('#site-nav .drawer-preferences + [data-mini-player]').waitFor({ state: 'attached' });
   assert.ok(await mini.evaluate((el, original) => el === original, original));
   assert.ok(await hasFocus(menu), 'focus moves to the menu button when the player is hidden');
@@ -658,93 +726,78 @@ test('journal recordings have playable and downloadable no-JavaScript fallbacks'
     await fallback.goto(`${origin}${path}`);
     const canonical = await fallback.locator('link[rel="canonical"]').getAttribute('href');
     assert.equal(new URL(canonical).pathname, path);
-    const deck = fallback.locator('.post-body music-deck');
-    const audio = deck.locator('audio[controls]');
+    const entry = fallback.locator('.post-body');
+    const audio = entry.locator('audio[controls]');
     assert.ok(await audio.isVisible());
     assert.equal(await audio.getAttribute('src'), mp3);
-    assert.ok(await deck.locator(`[data-fallback] a[download][href="${mp3}"]`).isVisible());
+    assert.ok(await entry.locator(`a[download][href="${mp3}"]`).isVisible());
   }
 });
 
-test('cassette Stop rewinds and releases the keys without latching itself', async t => {
-  const page = await newPage(t, { viewport: { width: 320, height: 740 } });
+test('hosted releases hand their queue to the header until another playlist is selected', async t => {
+  const page = await newPage(t, { viewport: desktopViewport });
   await page.goto(`${origin}/music/watery-grave-ep/#tape-deck`);
-  const deck = page.locator('music-deck');
-  await deck.getByRole('button', { name: 'Load Secret Passage Way' }).click();
-  assert.equal(await deck.locator('[data-title]').innerText(), 'Secret Passage Way');
-  assert.match(await deck.locator('[data-download]').getAttribute('href'), /03-secret-passage-way\.mp3$/);
-  const play = deck.locator('[data-play]');
-  const stop = deck.locator('[data-stop]');
-  const position = key => key.evaluate(el => getComputedStyle(el).transform);
-  await play.click();
-  await page.waitForFunction(() => document.querySelector('music-deck audio').currentTime > 0);
-  assert.notEqual(await position(play), 'none');
-  await stop.focus();
-  await stop.press('Space');
-  await page.waitForFunction(() => document.querySelector('music-deck').dataset.state === 'stopped');
-  assert.deepEqual(await deck.locator('audio').evaluate(el => [el.paused, el.currentTime]), [true, 0]);
-  assert.equal(await position(play), 'none');
-  assert.equal(await position(stop), 'none');
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  const release = page.locator('.music-player');
+  const mini = page.locator('[data-mini-player]');
+  const audio = page.locator('#cd-playback audio');
+  const original = await audio.elementHandle();
+  const playlist = mini.locator('[data-playlist-title]');
+  const next = mini.getByRole('button', { name: 'Next track' });
+  assert.equal(await playlist.textContent(), 'Music Journal');
+  await release.getByRole('button', { name: 'Play Secret Passage Way' }).click();
+  await page.waitForFunction(() => document.querySelector('#cd-playback audio').currentTime > 0);
+  assert.equal(await playlist.textContent(), 'Watery Grave EP');
+  assert.equal(await mini.locator('[data-track]').textContent(), '03');
+  assert.equal(await audio.getAttribute('src'), '/audio/watery-grave/03-secret-passage-way.mp3');
+  await next.click();
+  assert.ok(await release.getByRole('button', { name: 'Pause Eschatology' }).isVisible());
+  assert.equal(await release.locator('[data-action=pause]').count(), 1);
+  await page.locator('.desktop a[href="/blog"]').click();
+  await page.locator('a[href="/blog/music-journal-nov-25-2026/"]').click();
+  const journal = page.locator('.post-body').getByRole('button', { name: 'Play' });
+  await journal.waitFor();
+  assert.ok(await audio.evaluate((el, original) => el === original && !el.paused, original));
+  assert.equal(await playlist.textContent(), 'Watery Grave EP');
+  await next.click();
+  assert.equal(await mini.getByRole('status').textContent(), 'Sacred Flowers');
+  assert.ok(await next.isDisabled());
+  await journal.click();
+  assert.equal(await playlist.textContent(), 'Music Journal');
+  assert.equal(await mini.locator('[data-track]').textContent(), '02');
+  await next.click();
+  assert.equal(await audio.getAttribute('src'), '/audio/audio-journal/Nov-20-2026.mp3');
 });
 
-test('cassette keys play local sounds except when latched or muted', async t => {
-  const page = await newPage(t, { acceptDownloads: true });
-  await page.addInitScript(() => {
-    window.transportSamples = [];
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      const [, offset] = args;
-      if (offset > 0) window.transportSamples.push({ offset, rate: this.playbackRate });
-      return start.apply(this, args);
-    };
-  });
-  const sprite = page.waitForResponse(response => response.url() === `${origin}/audio/transport/iidx.mp3`);
+test('hovering a playing track keeps its controls aligned as the timer changes width', async t => {
+  const page = await newPage(t, { viewport: desktopViewport });
   await page.goto(`${origin}/music/watery-grave-ep/#tape-deck`);
-  assert.equal((await sprite).ok(), true);
-  const deck = page.locator('music-deck');
-  const play = deck.getByRole('button', { name: 'Play', exact: true });
-  const pause = deck.getByRole('button', { name: 'Pause' });
-  const mute = deck.getByRole('button', { name: 'Mute' });
-  const stop = deck.getByRole('button', { name: 'Stop' });
-  const download = deck.getByRole('link', { name: /^Download .* \(MP3\)$/ });
-  const waitForState = state => page.waitForFunction(state => document.querySelector('music-deck').dataset.state === state, state);
-  const waitForSamples = count => page.waitForFunction(count => window.transportSamples.length >= count, count);
+  const row = page.locator('.music-player li').filter({ hasText: 'Forgiven' });
+  await row.getByRole('button', { name: 'Play Forgiven' }).click();
+  await page.mouse.move(0, 0);
+  await row.getByRole('button', { name: 'Pause Forgiven' }).hover();
+  const positions = await row.evaluate(row => {
+    const timer = row.querySelector('[data-time]');
+    // Include a longer timestamp so even fallback fonts with equal-width digits exercise the layout.
+    return ['0:00', '1:16', '10:00'].map(value => {
+      timer.textContent = value;
+      return [...row.querySelectorAll('button, .meter, a')].map(el => el.getBoundingClientRect().x);
+    });
+  });
+  assert.deepEqual(positions[1], positions[0]);
+  assert.deepEqual(positions[2], positions[0]);
+});
 
-  await play.hover();
-  await page.mouse.down();
-  await waitForSamples(1);
-  assert.deepEqual(await page.evaluate(() => window.transportSamples.map(sample => sample.offset % 1)), [0]);
-  await page.mouse.up();
-  await waitForSamples(2);
-  await waitForState('playing');
-  await play.click();
-  await play.press('Enter');
-
-  await pause.press('Space');
-  await waitForSamples(4);
-  await waitForState('paused');
-  await pause.click();
-  await pause.press('Space');
-
-  await mute.click();
-  await waitForSamples(6);
-  await play.click();
-  await stop.press('Enter');
-  await Promise.all([page.waitForEvent('download'), download.click()]);
-
-  await mute.press('Enter');
-  await waitForSamples(8);
-  await deck.getByRole('button', { name: 'Load Secret Passage Way' }).click();
+test('hosted tracks support keyboard playback and individual downloads on narrow screens', async t => {
+  const page = await newPage(t, { viewport: { width: 320, height: 740 }, acceptDownloads: true });
+  await page.goto(`${origin}/music/watery-grave-ep/`);
+  const release = page.locator('.music-player');
+  await release.getByRole('button', { name: 'Play Forgiven' }).press('Space');
+  await release.getByRole('button', { name: 'Pause Forgiven' }).press('Enter');
+  const download = release.getByRole('link', { name: 'Download MP3: Secret Passage Way' });
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
   assert.equal(file.suggestedFilename(), '03-secret-passage-way.mp3');
-  await waitForSamples(10);
-  await stop.click();
-  await waitForSamples(12);
-
-  const samples = await page.evaluate(() => window.transportSamples.map(({ offset, rate }) => [offset, rate.value]));
-  assert.deepEqual(samples.map(([offset]) => Math.round(offset * 1000) % 1000), Array.from({ length: 6 }, () => [0, 200]).flat());
-  assert.ok(samples.every(([offset, rate]) => offset >= 1 && offset <= 4.2 && rate >= 0.899 && rate <= 1.101));
+  assert.equal(await page.locator('#cd-playback audio').getAttribute('src'), '/audio/watery-grave/02-forgiven.mp3');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
 
 test('blog images scale to the post width without overflowing', async t => {

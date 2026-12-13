@@ -4,18 +4,21 @@ import SkipBack from '../../assets/lucide/skip-back.svg';
 import Play from '../../assets/lucide/play.svg';
 import Pause from '../../assets/lucide/pause.svg';
 import SkipForward from '../../assets/lucide/skip-forward.svg';
+
+interface Props { singleTrack?: boolean }
+const { singleTrack } = Astro.props;
 ---
 <div class="transport">
-  <button type="button" data-action="previous" aria-label="Previous track" title="Previous track" disabled>
+  {!singleTrack && <button type="button" data-action="previous" aria-label="Previous track" title="Previous track" disabled>
     <SkipBack aria-hidden="true" />
-  </button>
+  </button>}
   <button type="button" data-action="play" aria-label="Play" title="Play">
     <Play class="play-icon" aria-hidden="true" />
     <Pause class="pause-icon" aria-hidden="true" />
   </button>
-  <button type="button" data-action="next" aria-label="Next track" title="Next track">
+  {!singleTrack && <button type="button" data-action="next" aria-label="Next track" title="Next track">
     <SkipForward aria-hidden="true" />
-  </button>
+  </button>}
 </div>
 
 <style>
@@ -35,8 +38,11 @@ import SkipForward from '../../assets/lucide/skip-forward.svg';
     color: var(--color-foreground);
   }
 
-  @media (width >= 83.25rem) and (pointer: fine) {
-    button {
+  /* Leave space for the meter even when the user enlarges text. */
+  :global(.drawer-panel) button { inline-size: 44px; }
+
+  @media (pointer: fine) {
+    :global(.header-actions) button {
       inline-size: 1.75rem;
       min-block-size: var(--nav-target-height);
     }

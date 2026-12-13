@@ -1,11 +1,11 @@
 ---
 import Sig from './elements/Sig.astro'
-import PixelMenu from './elements/PixelMenu.astro'
+// Lucide icons; license: public/licenses/lucide.txt.
+import Menu from '../assets/lucide/menu.svg'
+import X from '../assets/lucide/x.svg'
 import PreferenceToggles from './PreferenceToggles.astro'
 import MiniPlayer from './cd-player/MiniPlayer.astro'
 
-interface Props { hasTracks: boolean }
-const { hasTracks } = Astro.props
 const path = Astro.url.pathname.replace(/\/$/, '') || '/'
 
 import { siteSettings } from '../lib/site-settings'
@@ -62,19 +62,21 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   </div>
 
   <div class="header-actions">
-    {hasTracks && <MiniPlayer />}
+    <MiniPlayer />
     <div class="header-preferences"><PreferenceToggles /></div>
     <button type="button" commandfor="site-nav" command="show-modal" aria-haspopup="dialog" class="menu-toggle mobile-toggle" aria-label="Open menu">
-      <PixelMenu />
+      <Menu aria-hidden="true" />
     </button>
     <button type="button" popovertarget="site-nav" class="menu-toggle utilities-toggle" aria-label="Open menu">
-      <PixelMenu />
+      <Menu aria-hidden="true" />
     </button>
   </div>
 
   <!-- Utilities popover at intermediate widths; full navigation drawer on mobile. -->
   <dialog popover id="site-nav" closedby="any" aria-label="Site menu">
-    <button type="button" commandfor="site-nav" command="close" class="menu-close" aria-label="Close menu" autofocus><PixelMenu open /></button>
+    <button type="button" commandfor="site-nav" command="close" class="menu-close" aria-label="Close menu" autofocus>
+      <X aria-hidden="true" />
+    </button>
     <div class="drawer-panel">
       <nav aria-label="Mobile navigation">
         <ul>
@@ -161,7 +163,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     }
 
     // Move the existing controls, so resizing keeps their playback binding.
-    const desktop = window.matchMedia('(min-width: 83.25rem)')
+    const desktop = window.matchMedia('(width >= 62rem), (width >= 57rem) and (pointer: fine)')
     const inlineNav = window.matchMedia('(min-width: 48rem)')
     const placePlayer = () => {
       if (!player) return
@@ -215,12 +217,13 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     gap: 0.25rem;
   }
 
-  @media (width < 83.25rem) {
+  /* The five larger touch targets need an extra 5rem. Keep in sync with desktop above. */
+  @media (width < 57rem), (width < 62rem) and (not (pointer: fine)) {
     .header-preferences,
     .header-actions > :global([data-mini-player][inert]) { display: none; }
   }
 
-  @media (width >= 83.25rem) {
+  @media (width >= 62rem), (width >= 57rem) and (pointer: fine) {
     header { column-gap: 1rem; }
     .header-actions { gap: .5rem; }
     .header-actions > :global([data-mini-player]) { flex: none; }
@@ -256,7 +259,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   }
 
   /* The sticky bar meets the viewport edge; desktop menu items also share edges. */
-  :is(.home, .desktop a, .group-toggle, .menu-toggle, .menu-close):focus-visible {
+  :is(.home, .drawer-home, .desktop a, .group-toggle, .menu-toggle, .menu-close):focus-visible {
     outline-offset: -3px;
     box-shadow: inset 0 0 0 5px var(--color-background);
   }
@@ -271,7 +274,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   /* The outgoing snapshot drops :hover, but the clicked link still has focus. */
   :global(:root[data-astro-transition]) .nav-row a:focus,
-  :is(.home, nav a, .group-toggle, summary):is(.current, :hover, :focus-visible),
+  :is(.home, nav a, .group-toggle, summary, .menu-toggle, .menu-close):is(.current, :hover, :focus-visible),
   .nav-group:has(.dropdown:popover-open) > .group-toggle {
     background: var(--color-highlight);
     color: var(--color-background);
@@ -465,11 +468,16 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   /* Mobile: the top-layer shell stays still; only its panel slides. */
   @media (width < 48rem) {
     button.utilities-toggle { display: none; }
+
+    /* Align the visible strokes (18px menu, 14px X) without shrinking the tap targets. */
+    .mobile-toggle { margin-inline-end: calc(9px - 1.375rem); }
+    .menu-close { margin-inline-end: calc(7px - 1.375rem); }
+
     :global(:root:has(#site-nav:modal)) { overflow: hidden; }
     #site-nav {
       position: fixed;
       inset: 0 0 0 auto;
-      width: min(26rem, 100%);
+      width: min(28rem, 100%);
       height: 100dvh;
       max-width: none;
       max-height: none;
@@ -485,30 +493,51 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     }
 
     .drawer-panel {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: safe center;
-      gap: clamp(.75rem, 8dvh - 2rem, 2.5rem);
+      --drawer-gap: clamp(.375rem, 6dvh - 1.5rem, 2rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      /* Give the links the space left by the preferences and player. */
+      grid-template-rows: minmax(min-content, 44rem);
+      align-content: safe center;
+      gap: var(--drawer-gap);
       height: 100%;
       overflow-y: auto;
-      padding: calc(var(--nav-target-height) + .75rem) .75rem max(1.5rem, env(safe-area-inset-bottom));
-      border-inline-start: 2px solid var(--color-border);
+      scroll-padding-block-start: var(--nav-target-height);
+      padding: 0 var(--collection-inset) max(var(--drawer-gap), env(safe-area-inset-bottom));
       background: var(--color-background);
-      box-shadow: inset 2px 0 0 var(--color-border-muted);
       overscroll-behavior: contain;
       transform: translateX(100%);
       transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    .drawer-panel > :global(*) {
-      flex: none;
-      inline-size: min(100%, clamp(17.5rem, 82vw, 20rem));
+    .drawer-panel nav > ul {
+      display: grid;
+      height: 100%;
+      border-block-end: 1px solid var(--color-border-muted);
     }
-    .drawer-panel nav > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .drawer-panel nav > ul > li:first-child { grid-column: 1 / -1; margin-bottom: clamp(.5rem, 2.5dvh, 1.5rem); }
-    .drawer-panel nav > ul > li + li { border-top: 1px solid var(--color-border-muted); }
-    .drawer-home :global(.sig) { max-inline-size: 7.5rem; }
+
+    .drawer-panel nav > ul > li { display: grid; }
+    .drawer-panel nav > ul > li + li { border-block-start: 1px solid var(--color-border-muted); }
+    .drawer-panel nav > ul > li:first-child {
+      grid-column: 1 / -1;
+      min-block-size: clamp(var(--nav-target-height), 13dvh, 8rem);
+    }
+
+    .drawer-home {
+      align-self: center;
+      margin-inline: 2rem; /* Clear the fixed close button on short screens. */
+    }
+    .drawer-home :global(.sig) { max-inline-size: clamp(7rem, 20dvh, 10rem); }
+
+    @media (height < 34rem) {
+      .drawer-panel nav > ul { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
+    }
+
+    .drawer-panel > :global([data-mini-player]) {
+      inline-size: 100%;
+      padding: .25rem var(--grid-cell) var(--grid-cell);
+      background: var(--color-surface);
+    }
 
     #site-nav:modal .drawer-panel { transform: none; }
 
@@ -527,7 +556,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
 
   #site-nav ul {
     font-family: var(--font-sans);
-    font-size: 1.375rem;
+    font-size: clamp(1.375rem, 3dvh, 1.625rem);
     line-height: 1.75rem;
     font-weight: 400;
   }
@@ -539,7 +568,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     align-items: center;
     justify-content: center;
     gap: 0.875rem;
-    min-height: clamp(44px, 7.5dvh, 68px);
+    min-height: 44px;
     padding: .375rem .625rem;
     text-align: center;
   }

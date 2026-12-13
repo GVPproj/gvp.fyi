@@ -85,7 +85,7 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   </head>
   <body>
     <div id="navigation-status" role="status" aria-atomic="true"><span></span></div>
-    <SiteHeader hasTracks={tracks.length > 0} />
+    <SiteHeader />
     <main class:list={{ 'header-aligned': alignWithHeader, 'reading-column': readingColumn, 'collection-page': collection }} aria-label={title ?? (siteSettings.identity || undefined)}>
       <slot />
       {Astro.url.pathname === '/' && tracks.length > 0 && <noscript>
@@ -138,6 +138,12 @@ const tracks = (await getDatedEntries('musicJournal')).map(entry => entry.data.t
   }
 
   @media (width < 48rem) {
+    .site-footer {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      row-gap: calc(2 * var(--grid-cell));
+    }
+
     main.reading-column,
     main:has(:global(.home-intro)) {
       --page-gutter: calc(2 * var(--grid-cell));

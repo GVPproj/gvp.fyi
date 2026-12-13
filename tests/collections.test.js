@@ -191,11 +191,10 @@ test('adjacent PDFs are published and music dates retain their precision', async
   const release = await page('music/watery-grave-ep');
   assert.equal(release.querySelector('time').getAttribute('datetime'), '2005');
   const player = release.querySelector('.content-body .music-player');
-  assert.equal(player.querySelectorAll('audio[controls]').length, 1);
-  const tracks = [...player.querySelectorAll('button[data-src]')].map(button => button.getAttribute('data-src'));
+  const tracks = [...player.querySelectorAll('audio[controls]')].map(audio => audio.getAttribute('src'));
   assert.equal(tracks.length, 5);
-  assert.equal(player.querySelector('audio').getAttribute('src'), tracks[0]);
-  assert.deepEqual([...player.querySelectorAll('[data-fallback] a[download]')].map(link => link.getAttribute('href')), tracks);
+  assert.equal(new Set(tracks).size, 5);
+  assert.deepEqual([...player.querySelectorAll('a[download]')].map(link => link.getAttribute('href')), tracks);
   assert.ok(!release.body.textContent.includes('No listening link is currently available'));
 });
 

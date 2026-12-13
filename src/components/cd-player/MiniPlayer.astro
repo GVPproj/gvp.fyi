@@ -2,12 +2,12 @@
 import StereoMeter from './StereoMeter.astro';
 import Transport from './Transport.astro';
 ---
-<section aria-label="Music Journal player" data-mini-player inert>
+<section aria-label="Music player" data-mini-player inert>
   <span class="sr-only" role="status" data-mini-title></span>
   <Transport />
   <StereoMeter />
   <div class="track-info">
-    <span>Music Journal <span data-track>01</span></span>
+    <span><span data-playlist-title>Music Journal</span> <span data-track>01</span></span>
     <span data-time>0:00</span>
     <span class="track-title"></span>
   </div>
@@ -26,17 +26,18 @@ import Transport from './Transport.astro';
   .track-info {
     display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--grid-cell);
+    overflow-wrap: anywhere;
     font: .875rem/1.5 var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
 
   .track-title {
     grid-column: 1 / -1;
-    overflow-wrap: anywhere;
   }
 
-  @media (width >= 83.25rem) {
+  :global(.header-actions) section {
     .track-info {
       position: absolute;
       inset: 100% 0 auto;
@@ -46,15 +47,14 @@ import Transport from './Transport.astro';
       color: var(--color-background);
       visibility: hidden;
     }
-    section:is(:hover, :has(:focus-visible)) .track-info { visibility: visible; }
+    &:is(:hover, :has(:focus-visible)) .track-info { visibility: visible; }
   }
 
-  @media (width < 83.25rem) {
-    section {
-      inline-size: 17.5rem;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 0;
-    }
+  :global(:where(.drawer-panel)) section {
+    inline-size: 17.5rem;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0;
+
     .track-info {
       justify-self: stretch;
       padding-inline: var(--grid-cell);
@@ -62,6 +62,8 @@ import Transport from './Transport.astro';
     }
     .track-title { color: var(--color-foreground); }
   }
+
+  section[hidden] { display: none; }
 
   @media (scripting: none) {
     section { display: none; }
