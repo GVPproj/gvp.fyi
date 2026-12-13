@@ -8,10 +8,12 @@ document.addEventListener('astro:before-preparation', (event: TransitionBeforePr
 
   const root = document.documentElement;
   const status = document.querySelector('#navigation-status span');
-  root.setAttribute('data-navigation-loading', '');
   if (status) status.textContent = 'Loading page…';
+  // Don't flash the bar and progress cursor for a fast swap.
+  const showProgress = window.setTimeout(() => root.setAttribute('data-navigation-loading', ''), 200);
 
   const finish = () => {
+    window.clearTimeout(showProgress);
     event.signal.removeEventListener('abort', finish);
     // An older request may finish after a newer navigation has started.
     if (finishCurrent !== finish) return;

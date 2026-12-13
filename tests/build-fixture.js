@@ -1,12 +1,32 @@
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
-import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { cp, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const exec = promisify(execFile);
+
+const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.xml': 'application/xml', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+
+async function serve(directory) {
+  const server = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost');
+    const file = extname(pathname) && !pathname.endsWith('/') ? pathname : join(pathname, 'index.html');
+    try {
+      const body = await readFile(join(directory, 'dist', file));
+      response.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise(resolve => server.close(resolve)) };
+}
 
 export async function createBuildFixture(prefix, environment = {}) {
   // Stay on the repository filesystem so package files can be copy-on-write clones.
@@ -30,6 +50,7 @@ export async function createBuildFixture(prefix, environment = {}) {
     await symlink(join(repository, 'public'), join(directory, 'public'), 'dir');
     return {
       directory,
+      serve: () => serve(directory),
       build: () => exec(process.execPath, [join(directory, 'node_modules/astro/bin/astro.mjs'), 'build'], {
         cwd: directory,
         env: { ...process.env, ...environment },

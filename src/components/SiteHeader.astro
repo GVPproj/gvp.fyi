@@ -62,8 +62,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
   </div>
 
   <div class="header-actions">
-    <div class="header-preferences"><PreferenceToggles /></div>
     {hasTracks && <MiniPlayer />}
+    <div class="header-preferences"><PreferenceToggles /></div>
     <button type="button" commandfor="site-nav" command="show-modal" aria-haspopup="dialog" class="menu-toggle mobile-toggle" aria-label="Open menu">
       <PixelMenu />
     </button>
@@ -164,8 +164,12 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     const desktop = window.matchMedia('(min-width: 83.25rem)')
     const inlineNav = window.matchMedia('(min-width: 48rem)')
     const placePlayer = () => {
-      const preferences = desktop.matches ? headerPreferences : drawerPreferences
-      if (player && player.previousElementSibling !== preferences) preferences.after(player)
+      if (!player) return
+      if (desktop.matches) {
+        if (player.nextElementSibling !== headerPreferences) headerPreferences.before(player)
+      } else if (player.previousElementSibling !== drawerPreferences) {
+        drawerPreferences.after(player)
+      }
     }
     placePlayer()
     desktop.addEventListener('change', () => {
@@ -184,7 +188,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       if (!inlineNav.matches) header?.querySelectorAll<HTMLElement>('.dropdown').forEach(menu => menu.hidePopover())
     }, { signal: controller.signal })
   }
-  document.addEventListener('astro:page-load', bind)
+  bind()
+  document.addEventListener('astro:after-swap', bind)
 </script>
 
 <style>
@@ -197,6 +202,10 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     align-items: center;
     padding-inline: var(--collection-inset);
   }
+
+  /* Without a dissolve, keep the icons in the page snapshot so they aren't
+     rasterized on a separate layer for a single frame. */
+  :global(:root[data-motion='off']) header { view-transition-name: none; }
 
   .header-actions {
     display: flex;
@@ -260,6 +269,8 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     border-radius: 0;
   }
 
+  /* The outgoing snapshot drops :hover, but the clicked link still has focus. */
+  :global(:root[data-astro-transition]) .nav-row a:focus,
   :is(.home, nav a, .group-toggle, summary):is(.current, :hover, :focus-visible),
   .nav-group:has(.dropdown:popover-open) > .group-toggle {
     background: var(--color-highlight);

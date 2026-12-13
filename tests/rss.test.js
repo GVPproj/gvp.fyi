@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
+import { join, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { after, before, test } from 'node:test';
 import { DOMParser, parseHTML } from 'linkedom';
@@ -66,7 +64,9 @@ test('an offline build publishes the complete RSS catalogue with local canonical
 
 test('every content page advertises RSS and renders a native subscription link in the site footer', async () => {
   const output = join(workspace.directory, 'dist');
-  const pages = (await readdir(output, { recursive: true })).filter(path => path.endsWith('.html'));
+  // Standalone icon previews don't use the site layout.
+  const pages = (await readdir(output, { recursive: true }))
+    .filter(path => path.endsWith('.html') && !path.startsWith(`prototype${sep}`));
   assert.ok(pages.length > 100);
   for (const path of pages) {
     const document = parseHTML(await readFile(join(output, path), 'utf8')).document;
@@ -169,21 +169,10 @@ test('Blog RSS includes readable article HTML, published images and links for me
 });
 
 test('RSS subscription works with keyboard alone, no JavaScript and reduced motion at desktop and mobile sizes', async () => {
-  const mime = { '.css': 'text/css', '.js': 'text/javascript', '.xml': 'application/xml', '.html': 'text/html', '.woff2': 'font/woff2' };
-  const server = createServer(async (request, response) => {
-    const path = new URL(request.url, 'http://localhost').pathname;
-    const file = extname(path) ? path : join(path, 'index.html');
-    try {
-      response.setHeader('Content-Type', mime[extname(file)] ?? 'application/octet-stream');
-      response.end(await readFile(join(workspace.directory, 'dist', file)));
-    } catch { response.writeHead(404).end(); }
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
+  const { origin, close } = await workspace.serve();
   let browser;
   try {
     browser = await chromium.launch();
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const articleURL = `${origin}/blog/the-agent-shepherd/`;
     const feedURL = `${origin}/rss.xml`;
     for (const width of [1440, 390]) {
@@ -218,7 +207,7 @@ test('RSS subscription works with keyboard alone, no JavaScript and reduced moti
     }
   } finally {
     await browser?.close();
-    await new Promise(resolve => server.close(resolve));
+    await close();
   }
 });
 

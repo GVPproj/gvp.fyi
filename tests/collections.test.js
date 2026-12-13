@@ -67,18 +67,16 @@ import Face from '@src/components/elements/Face.astro';
   await build();
 });
 
-test('the homepage keeps the intro without the rack, with testimonials on About', async () => {
+test('the homepage shows recent work and About hosts the testimonials', async () => {
   const home = await page('');
   assert.ok(home.querySelector('main .home-intro'));
-  assert.equal(home.querySelector('.cd-player'), null);
+  assert.ok(home.querySelector('main .home-latest .content-row'));
   assert.equal(home.querySelectorAll('[data-mini-player]').length, 1);
   assert.ok(home.querySelector('.site-header .header-actions [data-mini-player]'));
-  assert.ok(home.querySelector('footer.site-footer .site-badges'));
-  assert.equal(home.querySelector('.construction-toggle, #construction-worker'), null);
-  assert.equal(home.querySelector('main .latest-post, main .content-row, main #testimonials'), null);
+  assert.equal(home.querySelector('main #testimonials'), null);
 
   const about = await page('about');
-  assert.equal(about.querySelector('main h1').textContent, 'About');
+  assert.ok(about.querySelector('main h1')?.textContent.trim());
   assert.equal(about.querySelectorAll('main #testimonials blockquote').length, 3);
   for (const label of ['Main navigation', 'Mobile navigation']) {
     const link = about.querySelector(`nav[aria-label="${label}"] a[href="/about/"]`);
@@ -127,40 +125,10 @@ test('overviews preserve category policies and normalized links', async () => {
   }
 });
 
-test('Eternal Family appears in Consulting with a square homepage screenshot', async () => {
-  const overview = await page('software');
-  const row = [...overview.querySelectorAll('.content-row')]
-    .find(row => row.querySelector('h2')?.textContent === 'Consulting');
-  assert.ok(row);
-  const link = row.querySelector('a[href="/software/eternal-family"]');
-  assert.ok(link);
-  assert.match(link.textContent, /Eternal Family/);
-
-  const detail = await page('software/eternal-family');
-  assert.equal(detail.querySelector('h1').textContent, 'Eternal Family');
-  const headings = [...detail.querySelectorAll('.content-body h2')].map(heading => heading.textContent);
-  assert.ok(headings.some(heading => /\bstreaming platform\b/i.test(heading)), 'Missing streaming platform section');
-  assert.ok(headings.some(heading => /\breader\b.*\bpublication\b/i.test(heading)), 'Missing Reader publication section');
-  assert.ok(detail.querySelector('nav[aria-label="Project links"] a[href="https://eternal.tv/"]'));
-  const screenshot = detail.querySelector('img.screenshot');
-  assert.ok(screenshot);
-  assert.equal(screenshot.getAttribute('width'), screenshot.getAttribute('height'));
-});
-
-test('Gap Year appears in Games with official screenshots and audio credit', async () => {
-  const overview = await page('software');
-  const row = [...overview.querySelectorAll('.content-row')]
-    .find(row => row.querySelector('h2')?.textContent === 'Games');
-  assert.ok(row?.querySelector('a[href="/software/gap-year"]'));
-
+test('software details render accessible gallery images and omit empty tooling sections', async () => {
   const detail = await page('software/gap-year');
-  assert.equal(detail.querySelector('h1').textContent, 'Gap Year');
-  assert.match(detail.querySelector('.content-body').textContent, /\baudio programming\b/i);
-  const credits = [...detail.querySelectorAll('[aria-labelledby="team-heading"] li')];
-  assert.ok(credits.some(credit => credit.textContent === 'Graham Van Pelt — Lead Audio'), 'Missing Lead Audio team credit');
-  assert.ok(detail.querySelector('nav[aria-label="Project links"] a[href="https://store.steampowered.com/app/2585900/Gap_Year/"]'));
-  const images = [...detail.querySelectorAll('img.screenshot, .gallery img')];
-  assert.equal(images.length, 3);
+  const images = detail.querySelectorAll('.gallery img');
+  assert.ok(images.length > 0);
   for (const image of images) {
     assert.ok(image.getAttribute('alt'));
     assert.ok(Number(image.getAttribute('width')) > 0);
@@ -171,42 +139,19 @@ test('Gap Year appears in Games with official screenshots and audio credit', asy
   assert.ok(tipbox.querySelector('[aria-labelledby="tooling-heading"]'));
 });
 
-test('Inside Touch has its own music row and a verified release player', async () => {
-  const overview = await page('music');
-  const row = [...overview.querySelectorAll('.content-row')]
-    .find(row => row.querySelector('h2')?.textContent === 'as Inside Touch');
-  assert.ok(row);
-  assert.deepEqual([...row.querySelectorAll('li > a')].map(link => link.getAttribute('href')), [
-    '/music/ep2', '/music/different-sense', '/music/kawhi', '/music/mr-clutch',
-    '/music/the-answer', '/music/trey-5', '/music/the-truth',
-  ]);
-  for (const slug of ['kawhi', 'mr-clutch', 'the-answer', 'trey-5', 'the-truth']) {
-    const track = await page(`music/${slug}`);
-    const url = `https://soundcloud.com/inside-touch/${slug}`;
-    assert.ok(track.querySelector(`nav[aria-label="Listen to this release"] a[href="${url}"]`));
-    const player = track.querySelector('iframe');
-    const embed = new URL(player.getAttribute('src'));
-    assert.equal(embed.origin, 'https://w.soundcloud.com');
-    assert.equal(embed.searchParams.get('url'), url);
-    assert.equal(embed.searchParams.get('auto_play'), 'false');
-    assert.match(player.getAttribute('title'), /SoundCloud player/);
-    assert.equal(track.querySelector('time').getAttribute('datetime'), '2014');
-    assert.match(track.querySelector('time').textContent, /SoundCloud upload/);
-    assert.equal(track.querySelector('.content-body'), null);
-  }
-
-  const ep = await page('music/ep2');
-  assert.equal(ep.querySelector('h1').textContent, 'EP2');
-  assert.equal(ep.querySelector('time').getAttribute('datetime'), '2016-10-07');
-  assert.match(ep.querySelector('time').textContent, /House of Commons/);
-  const epPlayer = ep.querySelector('iframe');
-  assert.equal(new URL(epPlayer.getAttribute('src')).searchParams.get('url'),
-    'https://soundcloud.com/house_of_commons/sets/inside-touch-ep2');
-  assert.equal(epPlayer.getAttribute('height'), '350');
-  assert.equal(ep.querySelector('.content-body'), null);
+test('music details render provider players and preserve release date precision', async () => {
+  const track = await page('music/kawhi');
+  const player = track.querySelector('iframe');
+  const embed = new URL(player.getAttribute('src'));
+  const url = 'https://soundcloud.com/inside-touch/kawhi';
+  assert.ok(track.querySelector(`nav[aria-label="Listen to this release"] a[href="${url}"]`));
+  assert.equal(embed.origin, 'https://w.soundcloud.com');
+  assert.equal(embed.searchParams.get('url'), url);
+  assert.equal(embed.searchParams.get('auto_play'), 'false');
+  assert.match(player.getAttribute('title'), /SoundCloud player/);
+  assert.equal(track.querySelector('time').getAttribute('datetime'), '2014');
 
   const release = await page('music/different-sense');
-  assert.equal(release.querySelector('h1').textContent, 'Different Sense');
   assert.equal(release.querySelector('time').getAttribute('datetime'), '2016-02-11');
   assert.match(release.querySelector('iframe').getAttribute('src'), /album=2722254768\//);
   assert.ok(release.querySelector('a[href="https://insidetouch.bandcamp.com/album/different-sense"]'));

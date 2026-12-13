@@ -90,23 +90,6 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
         firstNewCard?.querySelector('a')?.focus({ preventScroll: true });
       };
     });
-
-    // Match only the first card row, not the full height of the wrapping grid.
-    const observer = new ResizeObserver(entries => {
-      for (const { target } of entries) {
-        const row = target.closest<HTMLElement>('.content-row');
-        const cards = (Array.from(target.children) as HTMLElement[]).filter(card => !card.hidden);
-        const firstTop = cards[0]?.offsetTop;
-        const firstRowHeight = Math.max(0, ...cards
-          .filter(card => card.offsetTop === firstTop)
-          .map(card => card.getBoundingClientRect().height));
-        const style = getComputedStyle(target);
-        const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-        row?.style.setProperty('--first-row-height', `${firstRowHeight + padding}px`);
-      }
-    });
-    document.querySelectorAll('.content-row:not(.content-row-grid) > ul').forEach(list => observer.observe(list));
-    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
   }
   document.addEventListener('astro:page-load', initializeRows);
 </script>
@@ -148,12 +131,30 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
       grid-template-columns: round(down, clamp(7rem, 18vw, 12rem), var(--grid-cell)) minmax(0, 1fr);
     }
   }
-  .content-row-info { display: flex; flex-direction: column; justify-content: center; align-self: start; min-height: var(--first-row-height, var(--preview-size)); text-align: center; overflow-wrap: anywhere; }
+  .content-row-info { display: flex; flex-direction: column; justify-content: center; align-self: start; min-height: var(--preview-size); text-align: center; overflow-wrap: anywhere; }
+  .content-row:has(.empty-preview) .content-row-info { min-height: 0; }
   .content-row:not(.content-row-grid) h2 { font-size: clamp(1rem, 1.6vw, 1.25rem); font-weight: 400; line-height: calc(3 * var(--grid-cell)); margin: 0 0 var(--grid-cell); }
   p { margin: 0; color: var(--color-text-muted); font-size: .8rem; line-height: calc(2 * var(--grid-cell)); }
   ul { display: grid; grid-template-columns: var(--row-tracks, repeat(auto-fill, min(100%, var(--preview-size)))); gap: calc(2 * var(--grid-cell)); min-width: 0; list-style: none; padding: var(--grid-cell); margin: 0; }
-  /* Measure the cards at their natural height, not stretched to the heading's previous measurement. */
-  .content-row:not(.content-row-grid) > ul { align-self: start; }
+  /* The first card stretches to the tallest caption in its row. Align to it
+     before first paint, falling back to the preview height without anchors. */
+  @supports (anchor-scope: --first-card) and (align-self: anchor-center) {
+    @media (width > 30rem) {
+      .content-row:not(.content-row-grid, :has(.empty-preview)) {
+        anchor-scope: --first-card;
+        > ul { grid-column: 2; }
+        > ul > li:first-child { anchor-name: --first-card; }
+        > .content-row-info {
+          position: absolute;
+          grid-area: 1 / 1 / 2 / 2;
+          inset: 0;
+          min-height: 0;
+          position-anchor: --first-card;
+          align-self: anchor-center;
+        }
+      }
+    }
+  }
   /* Share spare space in whole cells; leave only the remainder after the last card. */
   @supports (width: calc(1px * (1px / 1px))) {
     .content-row:not(.content-row-grid) ul {

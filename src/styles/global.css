@@ -1,3 +1,5 @@
+@import './dissolve.css';
+
 @font-face {
   font-family: 'General Sans';
   src: url('https://cdn.fontshare.com/wf/LHQJ5KSAL7VGAEIDSTEXCCOIUKFLT2I6/GW57XUEG4ZBVMLZZTQZTGYPROITRRQ5W/JA3IZUEMJ2J6WWT2OQVJOAWDXO3YL4YG.woff2') format('woff2');
@@ -46,7 +48,8 @@
   --color-divider: color-mix(in srgb, var(--color-border-muted) 85%, var(--color-text-muted));
   --color-shadow: #080914;
 
-  --navigation-timing: 265ms ease-out;
+  --navigation-duration: 200ms;
+  --navigation-timing: var(--navigation-duration) ease-out;
   --font-sans: 'General Sans', system-ui, sans-serif;
   --grid-cell: .5rem;
   --collection-max-width: 87rem;
@@ -78,6 +81,10 @@
 
 /* Random dissolve (page-transitions.style): reveal scattered pixels.
    Keep Astro's router so persisted elements and navigation lifecycle stay intact. */
+::view-transition-group(*) {
+  animation-duration: var(--navigation-duration);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -91,15 +98,13 @@
 @supports (mask-image: linear-gradient(black, black)) {
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion])::view-transition-new(root) {
-      animation: random-dissolve var(--navigation-timing) both;
-      animation-timing-function: step-end;
+      animation: random-dissolve var(--navigation-duration) step-end both;
     }
   }
 
   :root[data-motion='on']::view-transition-new(root) {
     /* Astro's OS-level reduced-motion rule uses !important. */
-    animation: random-dissolve var(--navigation-timing) both !important;
-    animation-timing-function: step-end !important;
+    animation: random-dissolve var(--navigation-duration) step-end both !important;
   }
 
   ::view-transition-new(root) {
@@ -113,35 +118,6 @@
 :root[data-motion='off']::view-transition-old(*),
 :root[data-motion='off']::view-transition-new(*) {
   animation: none !important;
-}
-
-/* Baked intersection of the original 4×4 and 3×3 threshold grids.
-   Each 12×12 alpha tile repeats at 48px, keeping the dissolve pixels 4px wide. */
-@keyframes random-dissolve {
-  0% { mask-image: url("/dissolve/0.png"); }
-  1% { mask-image: url("/dissolve/1.png"); }
-  2% { mask-image: url("/dissolve/2.png"); }
-  3% { mask-image: url("/dissolve/3.png"); }
-  5% { mask-image: url("/dissolve/4.png"); }
-  9% { mask-image: url("/dissolve/5.png"); }
-  12% { mask-image: url("/dissolve/6.png"); }
-  14% { mask-image: url("/dissolve/7.png"); }
-  16% { mask-image: url("/dissolve/8.png"); }
-  21% { mask-image: url("/dissolve/9.png"); }
-  25% { mask-image: url("/dissolve/10.png"); }
-  29% { mask-image: url("/dissolve/11.png"); }
-  43% { mask-image: url("/dissolve/12.png"); }
-  44% { mask-image: url("/dissolve/13.png"); }
-  49% { mask-image: url("/dissolve/14.png"); }
-  54% { mask-image: url("/dissolve/15.png"); }
-  55% { mask-image: url("/dissolve/16.png"); }
-  63% { mask-image: url("/dissolve/17.png"); }
-  67% { mask-image: url("/dissolve/18.png"); }
-  74% { mask-image: url("/dissolve/19.png"); }
-  77% { mask-image: url("/dissolve/20.png"); }
-  88% { mask-image: url("/dissolve/21.png"); }
-  96% { mask-image: url("/dissolve/22.png"); }
-  100% { mask-image: none; }
 }
 
 /* Keep desktop navigation aligned on both short and scrolling pages. */

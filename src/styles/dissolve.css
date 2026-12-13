@@ -1,0 +1,55 @@
+/* Inline the masks so the first navigation never waits for frame requests. */
+/* Baked intersection of the original 4×4 and 3×3 threshold grids.
+   Each 12×12 alpha tile repeats at 48px, keeping the dissolve pixels 4px wide. */
+@keyframes random-dissolve {
+  0% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAEklEQVR4nGP8z4AdMOEQH8ESADkgARdisjmcAAAAAElFTkSuQmCC"); }
+  1% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAG0lEQVR4nGP8z4AdMOEQp6LEf1wSjHSwnAwJAOkHAhcrVm+WAAAAAElFTkSuQmCC"); }
+  2% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAJUlEQVR4nGP8z4AC/jMwQhhMqOIwYUwJBrIl/uOSYKSeHdSUAAAGJgMYIBucvAAAAABJRU5ErkJggg=="); }
+  3% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAANElEQVR4nGP8z4AC/jMwQhhMqOIwYUwJBrIl/uOSYGRiYGD4j02GCdklFFmOIvEflwSKXQC99AUYHZCeSAAAAABJRU5ErkJggg=="); }
+  5% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAOklEQVR4nGP8z4AC/jMwQhhMKIIMMGFUCUYkNooEAzES/3FJMDJBLcVqFCMuCZyWEzTqP7oE3CXIEgAL4AcYJ3FI7QAAAABJRU5ErkJggg=="); }
+  9% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAPElEQVR4nGP8z4AC/jMwQhhMKIIMDIxQmoERTQccMOEQh0uga/yP1yhkOTibPMuxamJiQHgKpuA/XlcBAOTwEQZaHyC+AAAAAElFTkSuQmCC"); }
+  12% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAP0lEQVR4nJ2PMQ4AIAwCj/7/zzg0NtWog0wEQqEyC4ySBG4iCKeiLVGIi17GHvTzVPeK/5X7VB+AyI+n5eeqATXyFAQTQGKLAAAAAElFTkSuQmCC"); }
+  14% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAQUlEQVR4nI2OwQ4AIAhCwf//ZzqYpq25OClPGRSaBPpgUDEBQu7w+khZu3+AzI59jKpMB/QQBvqIerTibhVIY6sF2hoXBGqQv8AAAAAASUVORK5CYII="); }
+  16% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAASklEQVR4nHWOQQ4AIQwCgf//mT20dlEjJ9rABBqbDJYRHE+AcH3oSO0NtK3mRHQm161gp6jfBrBXJWSaOtm5yq9V7KSnBZi+IKUPz6saDkqTsGwAAAAASUVORK5CYII="); }
+  21% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAATElEQVR4nF2QQRIAIAgC1/7/Z7pgYh4cG2FpLOES9Tpw6E0hdwGUQrUdeJR9bNS4/B5UAo3q8NEblcrq1fnZ+SstR2R0tMKr+k7y6gIzCh4Lyx+PfQAAAABJRU5ErkJggg=="); }
+  25% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAATUlEQVR4nHWPSw7AQAhCH73/neliGD9N6sJglBeUSRlVBx7uRjjdAPK42g4iHV/0RbUrwEZNYFBsSKdSjUPr/49hL+CIu4GcVJ/Xjn4BSFYjB5ZEf5sAAAAASUVORK5CYII="); }
+  29% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAT0lEQVR4nG2PQRIAQQQDO/7/58xhGUytC4V0kI0AQ2YBQFChHBoDlsfWVlTp0Xajvla7OQZ7ohQvOzXp0exby/uedZVLvlEqu/s99eCfvQ5CTScLN3LyZgAAAABJRU5ErkJggg=="); }
+  43% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAATklEQVR4nG3PQQ4AIQhD0d/e/86dhaCEDBsbhUdUgoBAnQIA06V6DAHie3Eq6GTf4aCZPToZ2wZVdq/0trvR2+7sbbfgbT9q2W/i5w8Efd3gKBdb6u5iAAAAAElFTkSuQmCC"); }
+  44% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAATUlEQVR4nF3NQQ4AIQhD0Q/h/lfuLMZiLBuN0teSKEBwzgKAxlPnUwjQ7MM/m58Ni7oQ1c/mbVOn7cpJ24uTtu+dtoVO+1JhOzFpu/MDLXgoICj7jWYAAAAASUVORK5CYII="); }
+  49% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAUElEQVR4nG2PQQoAMQgDx5L/fzl7UIuV9SAS4wTDJgADUR1MiK7gsWj4SG8uVWNKvoY4JXrcDNQbD4A2uzO12T2fze5MbXbf6OdvAGuzO/MDcjgoKISn2g8AAAAASUVORK5CYII="); }
+  54% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAWElEQVR4nF2OOQ4EQQgDy4j/f9kb4GbQJiDwKRsBBpQJRpUncwLGCNdjoMAaZYc3oD+482TtklLhaTPGjv4L3m613g43ulo5ywZwHzlXI3NMzq7Ue91ehn4wFCYjE93vhwAAAABJRU5ErkJggg=="); }
+  55% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAVUlEQVR4nGWOORIAIQzD5Az//7K3iDkWKMKRWEg2AgwoFYwqj/QVMEa45gRKW50c3Ki0K5C9+uxCC+QDx7g+Xm7VDq9bJX5WoK0un87IE6L/XgE8bh/xmyUdB/6RqQAAAABJRU5ErkJggg=="); }
+  63% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAUElEQVR4nHWOQQ4AMQgCB/7/Z3qoTbXZ9SBqFEcJAgKoMgS5huwWCEHEbX+oCTrndSnYVtfs1nHbHepm8FClBg+b+Yn+o3g2p3JMNNXfTLAA4P0lFG95sKoAAAAASUVORK5CYII="); }
+  67% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAATklEQVR4nHWPSw7AQAhCH9z/znQxn2KTupBIEFQJAgJodwjyJlkjEIKISz/Qvc5b8vVmGrq0A30NNK9S2qbKW8MXO2NRIggp50FN/M14AKVhIRSYyZyDAAAAAElFTkSuQmCC"); }
+  74% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAR0lEQVR4nIWPSQ7AMAgDx/7/n90DNEJJFyQwF+NBCQICqCcEKeGxjHrb1NM+DPK6fVdn/mRUa2R8UR08pT55itPb34vtNeMCKDAXF04Ry64AAAAASUVORK5CYII="); }
+  77% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAKklEQVR4nGP8/5+BkeE/AwMDAyrN+B/CwQBMDIxQFhqNRweGWgg9xOwAALBPERMjE3joAAAAAElFTkSuQmCC"); }
+  88% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAJ0lEQVR4nGP8/5+BkeE/AwMDAyrN+B/CwQBM2IUJSDBC2Sj0ELMDAMqSCxOmxXiUAAAAAElFTkSuQmCC"); }
+  96% { mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAQAAAD8fJRsAAAAE0lEQVR4nGP8/58BK2DCLjySJQBiBQIWsvNSzQAAAABJRU5ErkJggg=="); }
+  100% { mask-image: none; }
+}
+
+/* Firefox can briefly paint a transparent mask when switching PNGs.
+   Reveal one more 4px square per step without decoding any images. */
+@supports (-moz-appearance: none) {
+  :root::view-transition-new(root) {
+    --pixel: conic-gradient(at 4px 4px, transparent 270deg, black 0);
+    --pair: var(--pixel), var(--pixel);
+    --quad: var(--pair), var(--pair);
+    mask-size: 12px 12px;
+    /* Shuffled positions in a 3×3 tile; the last square fills when the mask clears. */
+    mask-position: 4px 8px, 0 0, 8px 4px, 4px 0, 8px 8px, 0 4px, 8px 0, 0 8px;
+  }
+
+  @keyframes random-dissolve {
+    0% { mask-image: linear-gradient(transparent, transparent); }
+    10% { mask-image: var(--pixel); }
+    20% { mask-image: var(--pair); }
+    30% { mask-image: var(--pair), var(--pixel); }
+    40% { mask-image: var(--quad); }
+    50% { mask-image: var(--quad), var(--pixel); }
+    60% { mask-image: var(--quad), var(--pair); }
+    70% { mask-image: var(--quad), var(--pair), var(--pixel); }
+    80% { mask-image: var(--quad), var(--quad); }
+    90%, 100% { mask-image: none; }
+  }
+}

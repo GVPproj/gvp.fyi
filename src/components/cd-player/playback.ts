@@ -1,4 +1,5 @@
 import { setPath, wireUp, press, release } from 'button-sounds';
+import { replayIcon } from '../../scripts/replay-icon';
 import { stereoMeter } from './stereo-meter';
 
 type Track = { title: string; src: string };
@@ -7,7 +8,7 @@ type Player = ReturnType<typeof createPlayback>;
 let playback: Player | undefined;
 let bindings: AbortController | undefined;
 
-document.addEventListener('astro:page-load', () => {
+function mountPlayer() {
   const host = document.querySelector<HTMLElement>('#cd-playback');
   const mini = document.querySelector<HTMLElement>('[data-mini-player]');
   if (!host || !mini) return;
@@ -20,8 +21,11 @@ document.addEventListener('astro:page-load', () => {
   const { signal } = bindings;
   mountMini(mini, player, signal);
   player.setBanks([[...mini.querySelectorAll<SVGGElement>('[data-meter-bank]')]]);
-});
+}
 
+// Restore the transport before the incoming snapshot, not after page scripts load.
+mountPlayer();
+document.addEventListener('astro:after-swap', mountPlayer);
 document.addEventListener('astro:before-swap', () => {
   bindings?.abort();
   playback?.setBanks([]);
@@ -34,9 +38,11 @@ function createPlayback(host: HTMLElement, tracks: Track[]) {
   let failed = false;
 
   function snapshot() {
+    const error = failed || audio.error;
     return {
-      index, count: tracks.length, title: tracks[index].title, seconds: Math.floor(audio.currentTime),
-      mode: failed || audio.error ? 'ERR' : !audio.paused ? 'PLAY' : audio.currentTime ? 'PAUSE' : 'STOP',
+      index, count: tracks.length, seconds: Math.floor(audio.currentTime),
+      title: error ? 'Unable to play track' : tracks[index].title,
+      playing: !error && !audio.paused,
     };
   }
   function play() {
@@ -72,23 +78,20 @@ function createPlayback(host: HTMLElement, tracks: Track[]) {
     else if (event.target instanceof HTMLAudioElement && event.target.closest('music-deck')) pause();
   }, { capture: true });
 
-  return { snapshot, observe, play, pause, stop, skip, setBanks: meter.setBanks };
+  return { snapshot, observe, play, pause, skip, setBanks: meter.setBanks };
 }
 
 function mountMini(mini: HTMLElement, player: Player, signal: AbortSignal) {
   const title = mini.querySelector('[data-mini-title]')!;
   const trackNumber = mini.querySelector('[data-track]')!;
   const trackTitle = mini.querySelector('.track-title')!;
-  const mode = mini.querySelector('[data-mode]')!;
   const time = mini.querySelector('[data-time]')!;
   bindTransport(mini, player, signal);
   player.observe(() => {
     const track = player.snapshot();
-    const text = track.mode === 'ERR' ? 'Unable to play CD' : track.title;
-    if (title.textContent !== text) title.textContent = text;
+    if (title.textContent !== track.title) title.textContent = track.title;
     trackNumber.textContent = String(track.index + 1).padStart(2, '0');
     if (trackTitle.textContent !== track.title) trackTitle.textContent = track.title;
-    mode.textContent = track.mode;
     time.textContent = `${Math.floor(track.seconds / 60)}:${String(track.seconds % 60).padStart(2, '0')}`;
   }, signal);
   mini.inert = false;
@@ -96,11 +99,19 @@ function mountMini(mini: HTMLElement, player: Player, signal: AbortSignal) {
 
 function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal) {
   const previous = root.querySelector<HTMLButtonElement>('[data-action=previous]')!;
+  const toggle = root.querySelector<HTMLButtonElement>('[data-action=play], [data-action=pause]')!;
   const next = root.querySelector<HTMLButtonElement>('[data-action=next]')!;
   player.observe(() => {
-    const { index, count } = player.snapshot();
+    const { index, count, playing } = player.snapshot();
     previous.disabled = index === 0;
     next.disabled = index === count - 1;
+    const action = playing ? 'pause' : 'play';
+    if (toggle.dataset.action !== action) {
+      // A hover belongs to the outgoing icon, not its replacement.
+      toggle.removeAttribute('data-boop');
+      toggle.dataset.action = action;
+      toggle.ariaLabel = toggle.title = playing ? 'Pause' : 'Play';
+    }
   }, signal);
   setPath('/audio/transport');
   const preset = 'uhk-soft';
@@ -108,6 +119,9 @@ function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal) {
   root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(button => {
     const remove = wireUp(button, preset, opts);
     signal.addEventListener('abort', remove, { once: true });
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !button.disabled) replayIcon(button);
+    }, { signal });
     button.addEventListener('click', event => {
       if (!event.detail) {
         const soundOpts = { ...opts, playbackRate: 1 + (Math.random()*2 - 1)*opts.pitchVariation };
@@ -117,7 +131,6 @@ function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal) {
       switch (button.dataset.action) {
         case 'play': player.play(); break;
         case 'pause': player.pause(); break;
-        case 'stop': player.stop(); break;
         case 'previous': player.skip(-1); break;
         case 'next': player.skip(1); break;
       }

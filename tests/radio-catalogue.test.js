@@ -31,28 +31,14 @@ test('A Friendly Wave includes Island City continuations and shared broadcasts i
   ]);
 });
 
-test('on FSR.live contains only the full FSR catalogue', async () => {
-  assert.equal(row('island-city').querySelector('h2').textContent, 'on FSR.live');
-  const cards = [...row('island-city').querySelectorAll('li > a')];
-  assert.equal(cards.length, 119);
-  for (const card of cards) {
-    const detail = await page(card.getAttribute('href'));
-    assert.ok(detail.querySelector('main a[href^="https://www.mixcloud.com/fsrlive/"]'));
-  }
+test('on FSR.live includes the full catalogue', () => {
+  const fsr = row('island-city');
+  assert.equal(fsr.querySelector('h2').textContent, 'on FSR.live');
+  assert.equal(fsr.querySelectorAll('li > a').length, 119);
   // These ten recordings are explicitly credited in FSR descriptions but absent from its playlist.
   for (const date of ['2021-11-05', '2022-01-14', '2022-07-01', '2022-07-22', '2022-10-21',
     '2022-11-04', '2022-12-16', '2023-04-21', '2023-06-02', '2023-12-01']) {
-    assert.ok(row('island-city').querySelector(`a[href="/radio/island-city-${date}"]`), date);
-  }
-  for (const [date, originalKey] of [
-    ['2022-04-29', 'island-city-w-graham-van-pelt-28april2022'],
-    ['2022-06-10', 'island-city-with-graham-van-pelt-19jun2022'],
-    ['2023-02-17', 'island-city-w-graham-van-pelt-14feb2023'],
-    ['2024-01-12', 'island-city-with-graham-van-pelt-12jan2023'],
-    ['2024-01-19', 'island-city-w-graham-van-pelt-19jan2023'],
-  ]) {
-    const detail = await page(`radio/island-city-${date}`);
-    assert.ok(detail.querySelector(`main a[href="https://www.mixcloud.com/fsrlive/${originalKey}/"]`));
+    assert.ok(fsr.querySelector(`a[href="/radio/island-city-${date}"]`), date);
   }
 });
 
@@ -62,15 +48,13 @@ test('all recordings have title-only cards and artwork-led detail pages without 
     '/radio/other-noods-radio-2019-12-18', '/radio/other-the-lot-radio-2019-03-06',
     '/radio/other-solid-steel-2018-11-23', '/radio/other-n10as-2018-11-11',
   ]);
-  const routes = new Set();
-  const recordings = new Set();
+  const recordings = new Map();
   assert.equal(overview.querySelectorAll('.empty-preview').length, 0);
   for (const programme of ['a-friendly-wave', 'island-city', 'other-appearances']) {
     for (const card of row(programme).querySelectorAll('li > a')) {
       const route = card.getAttribute('href');
       assert.match(route, /^\/radio\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
-      assert.equal(routes.has(route), false, route);
-      routes.add(route);
+      assert.equal(recordings.has(route), false, route);
       const detail = await page(route);
       assert.equal(detail.querySelector('main h1').textContent, card.querySelector('.content-title').textContent);
       assert.equal(card.textContent.trim(), detail.querySelector('main h1').textContent);
@@ -81,8 +65,8 @@ test('all recordings have title-only cards and artwork-led detail pages without 
       const listen = [...detail.querySelectorAll('main a')].find(link => link.textContent === 'Listen on Mixcloud');
       const recording = listen.getAttribute('href');
       assert.match(recording, /^https:\/\/www\.mixcloud\.com\/[a-z0-9_-]+\/[a-z0-9_-]+\/$/);
-      assert.equal(recordings.has(recording), false, recording);
-      recordings.add(recording);
+      if (programme === 'island-city') assert.ok(recording.startsWith('https://www.mixcloud.com/fsrlive/'), route);
+      recordings.set(route, recording);
       for (const image of [card.querySelector('img'), detail.querySelector('main img')]) {
         assert.ok(Number(image.getAttribute('width')) > 0);
         assert.ok(Number(image.getAttribute('height')) > 0);
@@ -91,6 +75,15 @@ test('all recordings have title-only cards and artwork-led detail pages without 
       assert.equal(detail.querySelectorAll('main iframe, main audio, main video, main [download]').length, 0);
     }
   }
-  assert.equal(routes.size, 134);
   assert.equal(recordings.size, 134);
+  assert.equal(new Set(recordings.values()).size, 134, 'each recording has a unique Mixcloud URL');
+  for (const [date, originalKey] of [
+    ['2022-04-29', 'island-city-w-graham-van-pelt-28april2022'],
+    ['2022-06-10', 'island-city-with-graham-van-pelt-19jun2022'],
+    ['2023-02-17', 'island-city-w-graham-van-pelt-14feb2023'],
+    ['2024-01-12', 'island-city-with-graham-van-pelt-12jan2023'],
+    ['2024-01-19', 'island-city-w-graham-van-pelt-19jan2023'],
+  ]) {
+    assert.equal(recordings.get(`/radio/island-city-${date}`), `https://www.mixcloud.com/fsrlive/${originalKey}/`);
+  }
 });

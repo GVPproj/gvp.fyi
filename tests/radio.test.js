@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
+import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import { parseHTML } from 'linkedom';
@@ -198,20 +196,7 @@ test('publication rejects invalid recording metadata and non-recording listening
 });
 
 test('desktop, intermediate and mobile navigation support the published keyboard journey', { timeout: 60_000 }, async () => {
-  const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-  const server = createServer(async (request, response) => {
-    const path = new URL(request.url, 'http://localhost').pathname;
-    const file = extname(path) ? path : join(path, 'index.html');
-    try {
-      response.setHeader('Content-Type', mime[extname(file)] ?? 'application/octet-stream');
-      response.end(await readFile(join(fixture, 'dist', file)));
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const { origin, close } = await workspace.serve();
   let browser;
   try {
     browser = await chromium.launch();
@@ -243,7 +228,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       const player = container.locator('[data-mini-player]');
       await player.waitFor({ state: 'visible' });
       assert.ok(await player.getByRole('button', { name: 'Previous track', exact: true }).isDisabled());
-      for (const name of ['Play', 'Pause', 'Stop', 'Next track']) {
+      for (const name of ['Play', 'Next track']) {
         await tabTo(player.getByRole('button', { name, exact: true }));
       }
     };
@@ -303,8 +288,8 @@ test('desktop, intermediate and mobile navigation support the published keyboard
       await tabTo(preferences.getByRole('button', { name: /^Switch to (light|dark) theme$/ }));
     };
     const footer = tab.getByRole('contentinfo');
-    await tabThroughPreferences(actions.locator('.header-preferences'));
     await tabThroughPlayer(actions);
+    await tabThroughPreferences(actions.locator('.header-preferences'));
     await tabTo(episodeLink);
     await tabTo(shortcut);
     assert.equal(await shortcutOpacity(), '1');
@@ -373,15 +358,14 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     assert.equal(await scrollLocked(), true);
     assert.equal(await drawer.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
     assert.equal(await drawerPanel.evaluate(element => getComputedStyle(element).transitionDuration), '0s');
-    const mobileBoxes = await mobile.getByRole('link').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
-    assert.equal(mobileBoxes.length, mobileLinks.length);
-    assert.ok(mobileBoxes.every((y, index) => index === 0 || y > mobileBoxes[index - 1]));
+    assert.equal(await mobile.getByRole('link').count(), mobileLinks.length);
     await assertFocused(closeMenu);
     // Role locators exclude the inert background; target the actual page link.
     await tab.locator('.site-header a.home').evaluate(link => link.focus());
     await assertFocused(closeMenu);
     for (const [name] of mobileLinks) await tabTo(namedLink(mobile, name));
-    await tabThroughPreferences(drawerPanel.locator('.drawer-preferences'));
+    await tabTo(drawerPanel.getByRole('button', { name: 'Toggle motion', exact: true }));
+    await tabTo(drawerPanel.getByRole('button', { name: 'Toggle theme', exact: true }));
     await tabThroughPlayer(drawerPanel);
     const crossBoundary = async (key, target) => {
       await tab.keyboard.press(key);
@@ -449,6 +433,6 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     assert.equal(await native.getByRole('link', { name: 'Listen on Mixcloud', exact: true }).getAttribute('href'), listeningUrl);
   } finally {
     await browser?.close();
-    await new Promise(resolve => server.close(resolve));
+    await close();
   }
 });

@@ -1,23 +1,105 @@
 ---
-const controls = [
-  ['previous', 'Previous track', 'M1 2h2v10H1zm10 0v10H9v-2H6V8H4V6h2V4h3V2z'],
-  ['play', 'Play', 'M2 1h2v2h3v2h3v1h2v2h-2v1H7v2H4v2H2z'],
-  ['pause', 'Pause', 'M2 2h4v10H2zm6 0h4v10H8z'],
-  ['stop', 'Stop', 'M2 2h10v10H2z'],
-  ['next', 'Next track', 'M11 2h2v10h-2zM3 2h2v2h3v2h2v2H8v2H5v2H3z'],
-];
+// Lucide v0.552.0; license: public/licenses/lucide.txt.
+import SkipBack from '../../assets/lucide/skip-back.svg';
+import Play from '../../assets/lucide/play.svg';
+import Pause from '../../assets/lucide/pause.svg';
+import SkipForward from '../../assets/lucide/skip-forward.svg';
 ---
-<div class="keys">{controls.map(([action,label,d]) => (
-  <button type="button" data-action={action} aria-label={label} title={label}>
-    <svg viewBox="0 0 14 14" aria-hidden="true" shape-rendering="crispEdges"><path d={d}/></svg>
+<div class="transport">
+  <button type="button" data-action="previous" aria-label="Previous track" title="Previous track" disabled>
+    <SkipBack aria-hidden="true" />
   </button>
-))}</div>
+  <button type="button" data-action="play" aria-label="Play" title="Play">
+    <Play class="play-icon" aria-hidden="true" />
+    <Pause class="pause-icon" aria-hidden="true" />
+  </button>
+  <button type="button" data-action="next" aria-label="Next track" title="Next track">
+    <SkipForward aria-hidden="true" />
+  </button>
+</div>
+
 <style>
-  .keys { display:flex; gap:3px; }
-  button { flex:1; min-width:0; min-height:var(--transport-height,30px); color:#f0eddf; background:#343539; border:2px solid; border-color:#888892 #17171c #141419 #65656b; box-shadow:0 2px #111; padding:3px; }
-  svg { vertical-align:middle; width:12px; fill:currentColor; }
-  button:enabled:hover {filter:brightness(1.2)}
-  button:disabled {color:#afabb0}
-  button:active {border-style:inset; transform:translateY(1px)}
-  button:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 3px var(--color-background); }
+  .transport {
+    display: flex;
+    gap: .25rem;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    min-block-size: max(2.75rem, var(--nav-target-height));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-foreground);
+  }
+
+  @media (width >= 83.25rem) and (pointer: fine) {
+    button {
+      inline-size: 1.75rem;
+      min-block-size: var(--nav-target-height);
+    }
+  }
+
+  [data-action='play'] .pause-icon,
+  [data-action='pause'] .play-icon { display: none; }
+
+  button:disabled {
+    color: var(--color-text-muted);
+    opacity: .5;
+  }
+
+  button:enabled:is(:hover, :focus-visible) {
+    background: var(--color-highlight);
+    color: var(--color-background);
+  }
+
+  button:focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--color-background);
+  }
+
+  :global(:root[data-motion='on']) button:enabled[data-boop] {
+    --direction: 1;
+    &[data-action='previous'], :global(rect:first-child) { --direction: -1; }
+    :global(path), :global(rect) { transform-box: fill-box; transform-origin: center; }
+
+    &[data-action='play'] :global(path) {
+      transform-origin: 20% 50%;
+      animation: nod 640ms ease-in-out;
+    }
+    &[data-action='pause'] :global(rect) { animation: clap 800ms ease-in-out; }
+
+    /* Lucide reverses the order of the triangle and stop for skip back. */
+    &[data-action='previous'] :global(path:first-child),
+    &[data-action='next'] :global(path:last-child) { animation: bump 800ms ease-in-out; }
+    &[data-action='previous'] :global(path:last-child),
+    &[data-action='next'] :global(path:first-child) { animation: recoil 800ms ease-in-out; }
+  }
+
+  @keyframes nod {
+    35% { transform: rotate(7deg); }
+    70% { transform: rotate(-1.5deg); }
+  }
+
+  @keyframes clap {
+    25% { transform: translateX(calc(-.9px * var(--direction))); }
+    48% { transform: translateX(calc(1px * var(--direction))) scaleY(1.04); }
+    74% { transform: translateX(calc(-.4px * var(--direction))) scaleY(.95); }
+  }
+
+  /* The triangle crosses the two-unit gap at 44%, then the stop yields. */
+  @keyframes bump {
+    25% { transform: translateX(calc(-1px * var(--direction))) scale(.95, 1.04); }
+    44% { transform: translateX(calc(2px * var(--direction))); }
+    54% { transform: translateX(calc(2.75px * var(--direction))) scale(.96, 1.04); }
+    78% { transform: translateX(calc(-.35px * var(--direction))) scale(1.02, .98); }
+  }
+
+  @keyframes recoil {
+    44% { transform: none; }
+    54% { transform: translateX(calc(.4px * var(--direction))) scaleY(.88); }
+    78% { transform: scaleY(1.05); }
+  }
 </style>

@@ -2,82 +2,68 @@
 import StereoMeter from './StereoMeter.astro';
 import Transport from './Transport.astro';
 ---
-<section aria-label="Music Journal CD player" data-mini-player inert>
+<section aria-label="Music Journal player" data-mini-player inert>
   <span class="sr-only" role="status" data-mini-title></span>
-  <div class="lcd">
-    <small>TRACK</small><small data-mode>STOP</small>
-    <b data-track>01</b><b data-time>0:00</b>
+  <Transport />
+  <StereoMeter />
+  <div class="track-info">
+    <span>Music Journal <span data-track>01</span></span>
+    <span data-time>0:00</span>
     <span class="track-title"></span>
   </div>
-  <StereoMeter />
-  <Transport />
 </section>
+
 <style>
   section {
+    position: relative;
     display: grid;
-    --transport-height: 1.5rem;
-    grid-template-columns: 8.25rem minmax(0, 1fr);
-    grid-template-areas: 'transport meter';
+    grid-template-columns: auto 7.5rem;
     align-items: center;
-    gap: 4px;
-    inline-size: min(17rem, 100%);
-    padding: 3px 4px 5px;
-    background: repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 4px), #404042;
-    box-shadow: inset 0 1px #686768, inset 0 -1px #171719;
+    justify-items: center;
+    gap: var(--grid-cell);
   }
-  section > :global(.keys) { grid-area: transport; }
-  section > :global(.meter) { grid-area: meter; }
-  section :global(button) { display: grid; place-items: center; }
-  .lcd { display: none; }
+
+  .track-info {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    font: .875rem/1.5 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track-title {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+
   @media (width >= 83.25rem) {
-    section { position: relative; }
-    .lcd {
+    .track-info {
       position: absolute;
       inset: 100% 0 auto;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2px 4px;
-      padding: .5rem;
-      border: 4px solid #141418;
-      box-shadow: inset 2px 2px #373d79;
-      background: repeating-linear-gradient(0deg, transparent 0 2px, #28264d19 2px 3px), linear-gradient(110deg, #6067ad, #454e99);
-      color: #e8eaff;
-      font-family: 'Gohu', monospace;
-      line-height: 1;
-      text-align: left;
+      justify-self: stretch;
+      padding: .375rem .625rem;
+      background: var(--color-foreground);
+      color: var(--color-background);
       visibility: hidden;
-      opacity: 0;
-      translate: 0 -.75rem;
-      clip-path: inset(.75rem 0 0);
     }
-    section:is(:hover, :focus-within) > .lcd {
-      visibility: visible;
-      opacity: 1;
-      translate: 0 0;
-      clip-path: inset(0);
-    }
-    .lcd small { font-size: 9px; letter-spacing: .06em; }
-    .lcd b { font-size: 1.5rem; font-weight: 400; }
-    .track-title { grid-column: 1 / -1; padding-top: .5em; line-height: 1.2; overflow-wrap: anywhere; }
-    :global(:root[data-motion='on']) .lcd {
-      transition: translate 180ms ease-out, clip-path 180ms ease-out, opacity 180ms, visibility 180ms;
-    }
+    section:is(:hover, :has(:focus-visible)) .track-info { visibility: visible; }
   }
-  @media (scripting: none) {
-    section { display: none; }
-  }
-  @media (pointer: coarse) {
-    section { --transport-height: 2rem; }
-    section :global(.meter) { height: 1.5rem; }
-  }
+
   @media (width < 83.25rem) {
     section {
-      --transport-height: 2.75rem;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'meter' 'transport';
-      gap: 0.375rem;
+      inline-size: 17.5rem;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 0;
     }
-    section :global(.meter) { height: 1.5rem; }
+    .track-info {
+      justify-self: stretch;
+      padding-inline: var(--grid-cell);
+      color: var(--color-text-muted);
+    }
+    .track-title { color: var(--color-foreground); }
+  }
+
+  @media (scripting: none) {
+    section { display: none; }
   }
 </style>
