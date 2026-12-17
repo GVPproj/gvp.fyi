@@ -2,6 +2,7 @@
 const testimonials = [
   {
     name: 'Jeff Stefani',
+    avatar: '/images/testimonials/jeff.webp',
     role: 'Creative Director / Design Lead at Fastwave.ai',
     paragraphs: [
       "I had the pleasure of working with Graham for about a year and a half. His attention to detail both on front-end design and back-end problem solving was incredible. Communication is key on any project and Graham is great at bouncing ideas around, talking through technical challenges, and discussing possible solutions that we hadn't thought of.",
@@ -10,6 +11,7 @@ const testimonials = [
   },
   {
     name: 'Ben Frey',
+    avatar: '/images/testimonials/ben.webp',
     role: 'UX/UI Design Lead, Jr Product Manager',
     paragraphs: [
       "Graham and I worked together for nearly two years on a product designed to enable better task management and file storage for the film and TV industry. It was an absolute treat to work alongside Graham, someone who can multitask, has great insight into both engineering and design trends, is always curious, and is very professional. I've never worked with an Engineer who could easily run a product demo with potential investors or beta testers, and Graham could with ease.",
@@ -18,6 +20,7 @@ const testimonials = [
   },
   {
     name: 'Milton Gonzalez',
+    avatar: '/images/testimonials/milton.webp',
     role: 'Senior Software Engineer',
     paragraphs: [
       'I had the pleasure of working with Graham, a highly skilled full stack developer who was always proactive in tackling challenges.',
@@ -32,13 +35,16 @@ const testimonials = [
   <h2 id="testimonials-heading" class="collection-heading">Testimonials</h2>
   <fieldset style={`--count: ${testimonials.length}`}>
     <legend class="sr-only">Choose a testimonial</legend>
-    {testimonials.map(({ name, role, paragraphs }, index) => (
+    {testimonials.map(({ name, avatar, role, paragraphs }, index) => (
       <>
         <input class="sr-only" type="radio" name="testimonial" id={`testimonial-${index}`} aria-label={name} checked={index === 0} />
         <label for={`testimonial-${index}`}>{name.split(' ')[0]}</label>
         <figure>
           <blockquote>{paragraphs.map(paragraph => <p>{paragraph}</p>)}</blockquote>
-          <figcaption>{name}<span>{role}</span></figcaption>
+          <figcaption>
+            <img src={avatar} alt="" width="48" height="48" />
+            <div>{name}<span>{role}</span></div>
+          </figcaption>
         </figure>
       </>
     ))}
@@ -104,7 +110,18 @@ const testimonials = [
   }
 
   p + p { margin-block-start: 1rem; }
-  figcaption { font-weight: 500; }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-weight: 500;
+  }
+
+  figcaption img {
+    flex: none;
+    border-radius: 50%;
+  }
+
   figcaption span {
     display: block;
     color: var(--color-text-muted);
