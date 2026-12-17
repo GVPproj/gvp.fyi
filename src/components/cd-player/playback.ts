@@ -1,5 +1,4 @@
 import { setPath, wireUp, press, release } from 'button-sounds';
-import { replayIcon } from '../../scripts/replay-icon';
 import { stereoMeter } from './stereo-meter';
 
 type Track = { title: string; src: string };
@@ -180,8 +179,6 @@ function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal, s
     const action = playing ? 'pause' : 'play';
     if (toggle.dataset.action !== action) {
       handoff?.cancel();
-      // A hover belongs to the outgoing icon, not its replacement.
-      toggle.removeAttribute('data-boop');
       toggle.dataset.action = action;
     }
     const name = (playing ? 'Pause' : 'Play') + label;
@@ -193,8 +190,14 @@ function bindTransport(root: HTMLElement, player: Player, signal: AbortSignal, s
   root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(button => {
     const remove = wireUp(button, preset, opts);
     signal.addEventListener('abort', remove, { once: true });
-    button.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !button.disabled) replayIcon(button);
+    // A quick tap can start and end between paints. Keep the downstroke for 100ms;
+    // native :active covers longer holds, including release outside the button.
+    let pressTimer: number;
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+      clearTimeout(pressTimer);
+      button.setAttribute('data-press', '');
+      pressTimer = window.setTimeout(() => button.removeAttribute('data-press'), 100);
     }, { signal });
     button.addEventListener('click', event => {
       if (!event.detail) {

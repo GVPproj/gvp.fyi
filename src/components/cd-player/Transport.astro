@@ -48,8 +48,10 @@ const { singleTrack } = Astro.props;
     }
   }
 
+  /* Both icons follow the same press so the incoming one can finish the release. */
+  button svg { grid-area: 1 / 1; }
   [data-action='play'] .pause-icon,
-  [data-action='pause'] .play-icon { display: none; }
+  [data-action='pause'] .play-icon { visibility: hidden; }
 
   button:disabled {
     color: var(--color-text-muted);
@@ -66,46 +68,34 @@ const { singleTrack } = Astro.props;
     box-shadow: inset 0 0 0 5px var(--color-background);
   }
 
-  :global(:root[data-motion='on']) button:enabled[data-boop] {
-    --direction: 1;
-    &[data-action='previous'], :global(rect:first-child) { --direction: -1; }
-    :global(path), :global(rect) { transform-box: fill-box; transform-origin: center; }
+  :global(:root[data-motion='on']) button {
+    --release: transform 160ms cubic-bezier(.23, 1, .32, 1);
+    svg { transition: var(--release); }
 
-    &[data-action='play'] :global(path) {
-      transform-origin: 20% 50%;
-      animation: nod 640ms ease-in-out;
+    &::after {
+      content: '';
+      grid-area: 1 / 1;
+      pointer-events: none;
+      width: 24px;
+      height: 24px;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      opacity: 0;
+      transform: scale(1.6);
+      transition: var(--release), opacity 160ms linear;
     }
-    &[data-action='pause'] :global(rect) { animation: clap 800ms ease-in-out; }
 
-    /* Lucide reverses the order of the triangle and stop for skip back. */
-    &[data-action='previous'] :global(path:first-child),
-    &[data-action='next'] :global(path:last-child) { animation: bump 800ms ease-in-out; }
-    &[data-action='previous'] :global(path:last-child),
-    &[data-action='next'] :global(path:first-child) { animation: recoil 800ms ease-in-out; }
-  }
-
-  @keyframes nod {
-    35% { transform: rotate(7deg); }
-    70% { transform: rotate(-1.5deg); }
-  }
-
-  @keyframes clap {
-    25% { transform: translateX(calc(-.9px * var(--direction))); }
-    48% { transform: translateX(calc(1px * var(--direction))) scaleY(1.04); }
-    74% { transform: translateX(calc(-.4px * var(--direction))) scaleY(.95); }
-  }
-
-  /* The triangle crosses the two-unit gap at 44%, then the stop yields. */
-  @keyframes bump {
-    25% { transform: translateX(calc(-1px * var(--direction))) scale(.95, 1.04); }
-    44% { transform: translateX(calc(2px * var(--direction))); }
-    54% { transform: translateX(calc(2.75px * var(--direction))) scale(.96, 1.04); }
-    78% { transform: translateX(calc(-.35px * var(--direction))) scale(1.02, .98); }
-  }
-
-  @keyframes recoil {
-    44% { transform: none; }
-    54% { transform: translateX(calc(.4px * var(--direction))) scaleY(.88); }
-    78% { transform: scaleY(1.05); }
+    &:is([data-press], :enabled:active:not(:focus-visible)) {
+      svg {
+        fill: currentColor;
+        transform: scale(.8);
+        transition-duration: 100ms;
+      }
+      &::after {
+        opacity: .65;
+        transform: scale(1);
+        transition: none;
+      }
+    }
   }
 </style>
