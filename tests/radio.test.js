@@ -210,7 +210,7 @@ test('desktop, intermediate and mobile navigation support the published keyboard
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName), 'none');
     await tab.emulateMedia({ reducedMotion: 'no-preference' });
     await tab.locator('html[data-motion="on"]').waitFor();
-    assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName), 'random-dissolve');
+    assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName), 'feather-reveal');
     await tab.emulateMedia({ reducedMotion: 'reduce' });
     await tab.locator('html[data-motion="off"]').waitFor();
     assert.equal(await tab.locator('meta[name="astro-view-transitions-fallback"]').getAttribute('content'), 'swap');

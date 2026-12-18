@@ -1,5 +1,3 @@
-@import './dissolve.css';
-
 @font-face {
   font-family: 'General Sans';
   src: url('https://cdn.fontshare.com/wf/LHQJ5KSAL7VGAEIDSTEXCCOIUKFLT2I6/GW57XUEG4ZBVMLZZTQZTGYPROITRRQ5W/JA3IZUEMJ2J6WWT2OQVJOAWDXO3YL4YG.woff2') format('woff2');
@@ -79,8 +77,7 @@
   --color-shadow: #8198b2;
 }
 
-/* Random dissolve (page-transitions.style): reveal scattered pixels.
-   Keep Astro's router so persisted elements and navigation lifecycle stay intact. */
+/* Keep the header separate while the new page reveals from top to bottom. */
 ::view-transition-group(*) {
   animation-duration: var(--navigation-duration);
 }
@@ -95,21 +92,16 @@
   z-index: 1;
 }
 
-@supports (mask-image: linear-gradient(black, black)) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion])::view-transition-new(root) {
-      animation: random-dissolve var(--navigation-duration) step-end both;
-    }
-  }
-
+@supports (mask-image: linear-gradient(black, transparent)) {
   :root[data-motion='on']::view-transition-new(root) {
-    /* Astro's OS-level reduced-motion rule uses !important. */
-    animation: random-dissolve var(--navigation-duration) step-end both !important;
+    /* Each third spans a viewport: opaque, feathered, transparent. */
+    mask: linear-gradient(black 33.33%, transparent 66.67%) 0 0 / 100% 300% no-repeat;
+    /* An explicit opt-in overrides Astro's OS-level reduced-motion rule. */
+    animation: feather-reveal 280ms ease-in-out both !important;
   }
 
-  ::view-transition-new(root) {
-    mask-size: 48px 48px;
-    image-rendering: pixelated;
+  @keyframes feather-reveal {
+    from { mask-position: 0 100%; }
   }
 }
 

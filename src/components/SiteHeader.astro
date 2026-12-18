@@ -213,7 +213,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     padding-inline: var(--collection-inset);
   }
 
-  /* Without a dissolve, keep the icons in the page snapshot so they aren't
+  /* With motion off, keep the icons in the page snapshot so they aren't
      rasterized on a separate layer for a single frame. */
   :global(:root[data-motion='off']) header { view-transition-name: none; }
 
