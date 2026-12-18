@@ -1,5 +1,6 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
+import CodeCopy from '../../components/CodeCopy.astro';
 import BlogPostBody from '../../components/BlogPostBody.astro';
 import { sectionLabel } from '../../lib/site-settings';
 import Layout from '../../layouts/Layout.astro';
@@ -26,6 +27,7 @@ const { post } = Astro.props;
       <h1>{post.data.title}</h1>
     </header>
     <div class="post-body"><BlogPostBody {post} /></div>
+    <CodeCopy />
   </article>
 </Layout>
 

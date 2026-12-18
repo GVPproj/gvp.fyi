@@ -1,0 +1,110 @@
+<template id="code-copy">
+  <div class="code-block">
+    <button type="button" aria-label="Copy code" title="Copy code">
+      <!-- Adapted Lucide copy and check. License: public/licenses/lucide.txt. -->
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <g class="sheets">
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          <rect x="8" y="8" width="14" height="14" rx="2" />
+        </g>
+        <path class="check" pathLength="1" d="m5 12 4 5L20 6" />
+      </svg>
+    </button>
+    <span class="sr-only" role="status"></span>
+  </div>
+</template>
+
+<script>
+  import { replayIcon } from '../scripts/replay-icon';
+
+  document.addEventListener('astro:page-load', () => {
+    const template = document.querySelector<HTMLTemplateElement>('#code-copy');
+    if (!template || !navigator.clipboard?.writeText) return;
+
+    for (const pre of document.querySelectorAll('.post-body pre.astro-code')) {
+      const code = pre.querySelector('code');
+      if (!code || pre.parentElement?.classList.contains('code-block')) continue;
+
+      const block = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const button = block.querySelector('button')!;
+      const status = block.querySelector('span')!;
+      pre.before(block);
+      status.before(pre);
+
+      button.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && !button.hasAttribute('data-copied')) replayIcon(button);
+      });
+
+      let timer: number;
+      button.addEventListener('click', async () => {
+        clearTimeout(timer);
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.setAttribute('data-copied', '');
+          status.classList.add('sr-only');
+          status.textContent = 'Code copied';
+        } catch {
+          button.removeAttribute('data-copied');
+          status.classList.remove('sr-only');
+          status.textContent = 'Copy failed. Select the code manually.';
+        }
+        timer = window.setTimeout(() => {
+          button.removeAttribute('data-copied');
+          status.textContent = '';
+        }, 2000);
+      });
+    }
+  });
+</script>
+
+<style>
+  .code-block { position: relative; }
+  .code-block :global(pre) { margin: 0; }
+  /* Reserve only the first two lines for the button, not a full column. */
+  .code-block :global(pre)::before {
+    content: '';
+    float: right;
+    width: 2.125rem;
+    height: 2.25rem;
+  }
+  button {
+    position: absolute;
+    top: .375rem;
+    right: .375rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: .375rem;
+    background: transparent;
+    color: #c5cbdb;
+  }
+  span:not(.sr-only):not(:empty) {
+    display: block;
+    margin-top: .5rem;
+    font-size: .875rem;
+  }
+  svg { overflow: visible; }
+  .check { opacity: 0; stroke-dasharray: 1; }
+  [data-copied] { color: #64eabc; }
+  [data-copied] .sheets { opacity: 0; }
+  [data-copied] .check { opacity: 1; }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+    :global([data-motion='on']) [data-boop] rect { animation: sheet-boop 400ms ease; }
+    :global([data-motion='on']) [data-boop] .sheets path { animation: sheet-boop 400ms ease reverse; }
+  }
+  @keyframes sheet-boop {
+    35% { transform: translate(2px, 2px) rotate(6deg); transform-origin: center; }
+    70% { transform: translate(-1px, -1px); }
+  }
+  :global([data-motion='on']) .sheets,
+  :global([data-motion='on']) .check { transition: opacity 125ms ease; }
+  :global([data-motion='on']) button:not([data-copied]) .check { stroke-dashoffset: 1; }
+  :global([data-motion='on']) [data-copied] .check {
+    stroke-dashoffset: 0;
+    transition: opacity 125ms ease, stroke-dashoffset 250ms ease;
+  }
+</style>
