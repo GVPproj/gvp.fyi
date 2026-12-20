@@ -47,7 +47,6 @@
   --color-shadow: #080914;
 
   --navigation-duration: 200ms;
-  --navigation-timing: var(--navigation-duration) ease-out;
   --font-sans: 'General Sans', system-ui, sans-serif;
   --grid-cell: .5rem;
   --collection-max-width: 87rem;

@@ -157,6 +157,24 @@ test('motion follows the system until toggled, then stays off across navigation 
   assert.notEqual(await animation(), 'none');
 });
 
+test('the hovered destination stays filled as the active highlight slides into it', async t => {
+  const page = await newPage(t, { viewport: desktopViewport, reducedMotion: 'no-preference' });
+  await page.goto(`${origin}/`);
+  const link = page.locator('.desktop').getByRole('link', { name: 'Radio', exact: true });
+  await link.hover();
+  const hovered = await link.evaluate(link => getComputedStyle(link).backgroundColor);
+  await page.evaluate(() => document.addEventListener('astro:after-swap', () => {
+    const row = document.querySelector('.nav-row');
+    window.arrivalColors = [
+      getComputedStyle(row.querySelector('.desktop .current')).backgroundColor,
+      getComputedStyle(row, '::before').backgroundColor,
+    ];
+  }, { once: true }));
+  await link.click();
+  await page.waitForURL('**/radio/');
+  assert.deepEqual(await page.evaluate(() => window.arrivalColors), [hovered, hovered]);
+});
+
 test('motion-off navigation keeps the clicked link highlighted through the outgoing snapshot', async t => {
   const page = await newPage(t, { viewport: desktopViewport, reducedMotion: 'reduce' });
   await page.goto(`${origin}/`);

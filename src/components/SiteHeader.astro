@@ -301,7 +301,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
     isolation: isolate;
   }
 
-  /* Hover and focus use the instant link styles above. Only a route swap slides. */
+  /* Keep the destination filled so the sliding highlight merges into it. */
   @media (width >= 48rem) {
     :global(:root[data-motion='on']) .nav-row[data-nav-arriving]::before {
       content: '';
@@ -312,11 +312,7 @@ if (new Set(navigation.map(item => item.id)).size !== navigation.length) throw n
       width: var(--nav-width);
       transform-origin: left center;
       background: var(--color-highlight);
-      animation: nav-arrival var(--navigation-timing) both;
-    }
-
-    :global(:root[data-motion='on']) .nav-row[data-nav-arriving] :is(.home[aria-current='page'], .desktop > ul > li > .current) {
-      background: transparent;
+      animation: nav-arrival 360ms cubic-bezier(.4, 0, .2, 1) both;
     }
   }
 
