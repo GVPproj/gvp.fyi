@@ -41,6 +41,22 @@ document.addEventListener('astro:before-preparation', (event: TransitionBeforePr
   });
 });
 
+// Hide pending images before the incoming page paints, without forcing lazy loads.
+document.addEventListener('astro:after-swap', () => {
+  for (const image of document.images) {
+    if (image.complete) continue;
+
+    image.dataset.imageState = 'pending';
+    image.addEventListener('load', () => {
+      image.dataset.imageState = 'ready';
+    }, { once: true });
+    image.addEventListener('error', () => {
+      // Let the browser show the alt text on failure.
+      delete image.dataset.imageState;
+    }, { once: true });
+  }
+});
+
 // Don't restore a pending indicator when returning from the back/forward cache.
 window.addEventListener('pagehide', () => finishCurrent?.());
 window.addEventListener('pageshow', (event) => {

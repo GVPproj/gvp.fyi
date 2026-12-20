@@ -252,6 +252,14 @@ a {
   --loading-animation: none;
 }
 
+img[data-image-state='pending'] {
+  opacity: 0;
+}
+
+:root[data-motion='on'] img[data-image-state='ready'] {
+  transition: opacity 200ms ease-out;
+}
+
 /* Navigation stays interactive while Astro prepares the next page. */
 :root[data-navigation-loading],
 :root[data-navigation-loading] * {
