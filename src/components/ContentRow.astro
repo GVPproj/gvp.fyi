@@ -1,8 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import LinkIcon from './elements/LinkIcon.astro';
 import PixelBox from './elements/PixelBox.astro';
-import PixelIcon from './elements/PixelIcon.astro';
 
 export interface ContentRowItem {
   href: string;
@@ -57,7 +57,7 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
               rel="noopener"
               aria-label={`Open external link for ${item.title} (opens in a new tab)`}
             >
-              <PixelIcon name="link" />
+              <LinkIcon />
             </a>
           </div>
         )}
@@ -190,7 +190,7 @@ const previewSizes = layout === 'grid' ? '(max-width: 30rem) calc(100vw - 4rem),
     color: var(--color-text-muted);
     pointer-events: auto;
   }
-  .preview-link:hover { border-color: var(--color-accent); color: var(--color-accent); }
+  .preview-link:is(:hover, :focus-visible) { border-color: var(--color-accent); color: var(--color-accent); }
   @media (width < 48rem) {
     .preview-overlay { display: none; }
   }
